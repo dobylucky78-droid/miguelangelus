@@ -19,6 +19,8 @@
 const MENU_SECRETARIA = `
   <div class="menu"><button class="menu-titulo">Ajustes</button>
     <div class="menu-itens">
+      <button data-menu="sec-acessos">🔒 Acessos: pessoas e convites…</button>
+      <hr>
       <button data-menu="sec-nuvem">☁ Nuvem da paróquia (Google Drive)…</button>
       <button data-menu="sec-portal">🌐 Portal das pastorais e conta Google…</button>
       <button data-menu="sec-agendaG">📆 Agenda da secretaria (conta própria)…</button>
@@ -54,7 +56,11 @@ function abrirEndereco(url) {
 }
 
 function acaoMenuSecretaria(acao) {
+  // (1.9.1) só o que a pessoa que entrou pode usar (acessos.js)
+  if (typeof podeMenuSec === 'function' && !podeMenuSec(acao)) return semAcesso();
   switch (acao) {
+    case 'acessos': return abrirAcessos();
+    case 'sair': return sairAcessos();
     case 'nuvem': return abrirAjustes('sync');
     case 'agendaG': return abrirAgendaG();
     case 'portal': return abrirPortalCfg();      // (1.7.1) portal.js
@@ -181,7 +187,7 @@ function avisarMudancaSec() { clearTimeout(timerSec); timerSec = setTimeout(() =
 // chegou coisa de outro computador (sincronia.js → recarregarDadosDaNuvem): atualiza as listas abertas, sem mexer no formulário
 async function recarregarCadastrosSecretaria() {
   await Promise.all([carregarMarcacoes(), carregarIntencoes(), carregarEventos(), carregarCampanhas()]);
-  if ($('#dlgMarcacoes')?.open) renderMarcacoes();
+  if ($('#dlgMarcacoes')?.open) renderMarcacoes(); else if (typeof enviarOcupacoesCP === 'function') enviarOcupacoesCP();
   if ($('#dlgIntencoes')?.open) { renderCelebracoesInt(); renderResumoInt(); avisoIntTelao(); }
   if (SECRETARIA) publicarIntencoesTelao();      // (1.5.0) a chave pode ter sido mudada em outro computador
   if ($('#dlgEventos')?.open) renderEventos();
@@ -368,6 +374,7 @@ function renderFiltrosMarc() {
 }
 
 function renderMarcacoes() {
+  if (typeof enviarOcupacoesCP === 'function') enviarOcupacoesCP();   // (1.9.0) 🗓 "Ocupado" na grade de espaços do portal (só se mudou)
   const { ini, fim, a, b } = periodoMarc();
   $('#mcPeriodo').textContent = Marc.busca.trim() ? `Procurando em todas as datas` : rotuloPeriodoMarc();
   const lista = Marc.busca.trim() ? marcacoesFiltradas() : marcacoesFiltradas(ini, fim);
@@ -1376,7 +1383,8 @@ function iniciarCadastrosSecretaria() {
     e.preventDefault(); e.stopImmediatePropagation();
     if (!$('#dlgComoUsarSec').open) abrirDialogo('dlgComoUsarSec');
   }, true);
-  Promise.all([carregarMarcacoes(), carregarIntencoes(), carregarEventos(), carregarCampanhas()]).then(() => { if (typeof renderSecretaria === 'function') renderSecretaria(); publicarIntencoesTelao(); });
+  Promise.all([carregarMarcacoes(), carregarIntencoes(), carregarEventos(), carregarCampanhas()]).then(() => { if (typeof renderSecretaria === 'function') renderSecretaria(); publicarIntencoesTelao();
+    if (typeof enviarOcupacoesCP === 'function') enviarOcupacoesCP(); });
   // as mudanças dos outros computadores da secretaria chegam sozinhas (a cada 2 minutos, se a nuvem estiver ligada)
   setInterval(() => { if (ligadaSync() && !Sync.ocupado) sincronizarAgora({ silencioso: true }).then(() => renderSecretaria()); }, 120000);
 }

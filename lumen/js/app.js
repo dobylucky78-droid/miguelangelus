@@ -6,6 +6,10 @@ const $$ = (s, r = document) => [...r.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 const dividir = t => (t || '').replace(/\r/g, '').split(/\n\s*\n/).map(s => s.trim()).filter(Boolean);
+// (1.9.24, MAT-0001) linha vazia dentro do mesmo slide (Shift+Enter): um espaço de largura zero, que o \s da divisão
+// por linha em branco não pega — o slide não se divide, e no telão a linha aparece vazia
+const LINHA_VAZIA = '​';
+const ehLinhaVazia = l => l.replace(/[\s​]/g, '') === '' && l.includes(LINHA_VAZIA);
 // (1.7.7, Thiago) "escravid ão": alguns PDFs separam o "ão"/"õe" do resto da palavra. Nenhuma palavra começa com ã/õ: junta.
 const juntarTil = t => String(t).replace(/(\p{Ll}) ([ãõ])/gu, '$1$2').replace(/(\p{Lu}) ([ÃÕ])/gu, '$1$2');
 const porTitulo = (a, b) => a.titulo.localeCompare(b.titulo, 'pt-BR');
@@ -37,6 +41,9 @@ const CONFIG_PADRAO = {
   espacoResposta: true,                          // espaço entre as falas: a resposta do povo fica separada
   corResposta: false, corRespostaCor: '#ffd166', // (1.9.16, ideia do Luciano) resposta do povo (T., —, R., refrão) em outra cor
   salmoCorrido: true,                            // salmo: versos de cada estrofe em texto corrido (não quebra a cada vírgula)
+  salmoSalmista: false,                          // (1.9.24, MAT-0002) "S. refrão" antes do primeiro "T. refrão"
+  salmoRefraoFim: false,                         // (1.9.24, MAT-0002) mais um "T. refrão" de conclusão no fim
+  noArNoTopo: true,                              // (1.9.24, MAT-0003) slide e item no ar sobem para a 1ª linha da lista
   // ideias do Hermínio (1.6.5): 1º slide de cada parte do roteiro com o nome dela; área útil do slide (margens, % da tela)
   slideSecao: true, numerarSecoes: false, secaoSoNome: true, silencioComunhao: false, margemLados: 5, margemTopo: 5,
   contornarCantos: true,                         // (1.6.6) o texto contorna o quadrado de cada imagem dos cantos
@@ -461,6 +468,8 @@ function limitarSlide(s) {
     const anteriorTemPovo = pedacos[k - 1].some(ehPovo) && !pedacos[k - 1].every(ehPovo);
     if (soResposta && !anteriorTemPovo) { pedacos[k - 1].push(...p); pedacos.splice(k, 1); }
   }
+  // linha vazia (Shift+Enter) que caiu na borda de um slide não deixa buraco no começo nem no fim
+  pedacos = pedacos.map(p => { const q = [...p]; while (q.length > 1 && ehLinhaVazia(q[0])) q.shift(); while (q.length > 1 && ehLinhaVazia(q[q.length - 1])) q.pop(); return q; });
   if (pedacos.length <= 1) return [s];
   const img = s.img ? { img: s.img, layout: s.layout, escurecer: s.escurecer } : {};   // slide com imagem: repete a imagem
   return equilibrarMarcas(pedacos.map(p => p.join('\n'))).map((t, i) => ({ texto: t, rodape: s.rodape, refrao: s.refrao, ...(s.numerado && i === 0 ? { numerado: true } : {}), ...img }));
@@ -473,7 +482,7 @@ function corridoAuto(t) {
   const out = [];
   for (const l of String(t || '').split('\n')) {
     const anterior = out[out.length - 1];
-    const novo = anterior === undefined || !l.trim() || !anterior.trim() || /^\s*(—|R\.|[PTLCD]\.\s|\d+\.\s)/.test(l) ||
+    const novo = anterior === undefined || !l.trim() || !anterior.trim() || ehLinhaVazia(l) || ehLinhaVazia(anterior) || /^\s*(—|R\.|[PTLCD]\.\s|\d+\.\s)/.test(l) ||
       /^\s*<b>/.test(l) || /<\/b>\s*$/.test(anterior);
     if (novo) out.push(l.trim()); else out[out.length - 1] = anterior + ' ' + l.trim();
   }
@@ -862,11 +871,15 @@ function gerarSlidesBase(item) {
       const juntar = t => corrido ? t.split('\n').map(l => l.trim()).filter(Boolean).join(' ') : t;
       const r = juntar((item.refrao || '').trim()).replace(/^(T\.|R\.|—)\s*/, '');
       const R = r ? { texto: 'T. ' + r, rodape, refrao: true } : null;
-      const out = R ? [{ ...R }] : [];
+      // (1.9.24, MAT-0002 do Luciano) o salmista propõe o refrão e a assembleia repete; e, se a paróquia quiser, o refrão
+      // mais uma vez no fim, como conclusão. As duas opções nascem desligadas (Ajustes › Tamanho dos slides).
+      const out = R && S.config.salmoSalmista ? [{ texto: 'S. ' + r, rodape, refrao: true, salmista: true }] : [];
+      if (R) out.push({ ...R });
       dividir(item.texto).forEach((e, i) => {
         out.push({ texto: `${i + 1}. ${juntar(e).replace(/^\s*\d+\s*[.)–-]\s*/, '')}`, rodape, numerado: true });
         if (R) out.push({ ...R });
       });
+      if (R && S.config.salmoRefraoFim && out.length > 1) out.push({ ...R });
       return out;
     }
     case 'biblia':
@@ -1412,7 +1425,7 @@ function mensagemVazia(item) {
     case 'canto': return 'Escolha um canto acima (ou crie um novo).';
     case 'leitura': case 'biblia': return S.biblia ? 'Informe a referência acima — ex.: Is 55,1-11.' : 'Importe uma Bíblia na aba "Bíblia" para projetar leituras.';
     case 'salmo': return 'Preencha o refrão e as estrofes acima.';
-    case 'texto': return 'Digite o texto acima. Deixe uma linha em branco para separar os slides.';
+    case 'texto': return 'Digite o texto acima. Deixe uma linha em branco para separar os slides; Shift+Enter deixa uma linha vazia dentro do mesmo slide.';
     case 'imagem': return 'Escolha uma imagem acima (ou cole com Ctrl+V, ou arraste para a janela) e, se quiser, escreva o texto.';
   }
   if (item.tipo === 'oracao') return 'Escolha uma oração acima (ou crie uma nova).';
@@ -1538,7 +1551,10 @@ function renderSlides() {
     + (a.item.tipo === 'canto' && a.slides.length > 1
       ? `<button type="button" class="slide-recomecar" data-recomecar title="Projeta de novo o começo da letra deste canto">↺ Recomeçar<small>volta ao começo da música</small></button>` : '');
   const f = el.querySelector('.foco');
-  if (f) f.scrollIntoView({ block: 'nearest' });
+  // (1.9.24, MAT-0003) o slide no ar sobe para a 1ª linha (vê-se quanto falta do item); nos cantos, que voltam estrofes, não
+  const v = vivoAqui && a.item.tipo !== 'canto' ? el.querySelector('.slide.vivo') : null;
+  if (v && v === f && noArNoTopo(el, v)) { /* já rolou */ }
+  else { el.style.paddingBottom = ''; if (f) f.scrollIntoView({ block: 'nearest' }); }
   aplicarCardsTelao(); medirCards();       // (1.9.20) linhas do telão nos cards
 }
 
@@ -1984,6 +2000,32 @@ function resumoItem(it) {
   return { rot: it.tipo, tit: '', vazio: true };
 }
 
+// (1.9.24, MAT-0003 do Luciano) rola a lista para o que está no ar ficar na 1ª linha (com `contexto` — o item anterior —
+// ainda à vista). Não rola com texto em edição nem logo depois de o operador rolar a lista com o mouse (8 s).
+// Sobra embaixo um espaço para os últimos também chegarem ao topo. Ajustes: S.config.noArNoTopo (de fábrica: ligado).
+const RolouEm = new WeakMap();
+addEventListener('wheel', e => { for (let n = e.target; n && n !== document.body; n = n.parentElement) RolouEm.set(n, Date.now()); }, { passive: true, capture: true });
+function caixaQueRola(el) {
+  for (let n = el; n && n !== document.body; n = n.parentElement) {
+    const oy = getComputedStyle(n).overflowY;
+    if ((oy === 'auto' || oy === 'scroll') && n.clientHeight > 0) return n;
+  }
+  return null;
+}
+function noArNoTopo(lista, alvo, contexto) {
+  if (S.config.noArNoTopo === false || !alvo) return false;
+  if (lista.querySelector('.em-edicao') || (document.activeElement?.tagName === 'TEXTAREA' && lista.contains(document.activeElement))) return false;
+  const caixa = caixaQueRola(lista);
+  if (!caixa) return false;
+  if (Date.now() - (RolouEm.get(caixa) || 0) < 8000) return false;
+  const topo = (contexto || alvo).getBoundingClientRect().top - caixa.getBoundingClientRect().top + caixa.scrollTop;
+  // espaço embaixo: o suficiente para o alvo chegar ao topo mesmo sendo o último
+  const falta = topo + caixa.clientHeight - caixa.scrollHeight + (parseFloat(lista.style.paddingBottom) || 0);
+  lista.style.paddingBottom = falta > 0 ? Math.ceil(falta) + 'px' : '';
+  caixa.scrollTop = Math.max(0, topo - 4);
+  return true;
+}
+
 function renderRoteiroCab() {
   renderPreparacao();
   renderCardsRoteiros();
@@ -2025,7 +2067,9 @@ function renderRoteiroLista() {
       </span></div>`;
   }).join('');
   const s = el.querySelector('.sel');
-  if (s) s.scrollIntoView({ block: 'nearest' });
+  // (1.9.24, MAT-0003) item no ar no topo do roteiro, com o anterior ainda à vista (achar rápido o seguinte se o padre pular)
+  const noAr = s && S.live.item && S.atual?.item === S.live.item ? s : null;
+  if (!(noAr && noArNoTopo(el, noAr, noAr.previousElementSibling))) { el.style.paddingBottom = ''; if (s) s.scrollIntoView({ block: 'nearest' }); }
   if (S.modoCards) renderCardsRoteiros();   // mantém "a preencher" dos cards em dia
 }
 
@@ -3088,7 +3132,7 @@ function ligarAjustes() {
       if (k === 'textoAltar') return atualizarAltarNoAr();
       if (k === 'silencioComunhao') return aposMudarSilencio();
       enviarConfigTelao(); renderTemasRapidos(); desenharPreviaMargens();
-      if (['versosPorSlide', 'numerarVersos', 'quebraAuto', 'linhasPorSlide', 'caracteresPorLinha', 'quebraCantos', 'salmoCorrido', 'slideSecao', 'numerarSecoes', 'secaoSoNome',
+      if (['versosPorSlide', 'numerarVersos', 'quebraAuto', 'linhasPorSlide', 'caracteresPorLinha', 'quebraCantos', 'salmoCorrido', 'salmoSalmista', 'salmoRefraoFim', 'slideSecao', 'numerarSecoes', 'secaoSoNome',
         'secaoJunto', 'cruz', 'versosFolheto', 'slideAuto', 'margemLados', 'margemTopo', 'maiusculas'].includes(k)) atualizarSlides();
     });
   }

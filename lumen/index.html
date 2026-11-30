@@ -8,7 +8,7 @@
 <script>try { if (localStorage.getItem('lumen.temaApp') === 'claro') document.documentElement.dataset.temaApp = 'claro'; } catch (_) {}
   // (Secretaria MiguelAngelus 1.0) o mesmo programa aberto no modo Secretaria: só Agenda e Avisos (index.html?app=secretaria)
   const SECRETARIA = new URLSearchParams(location.search).get('app') === 'secretaria';
-  const VERSAO_SECRETARIA = '1.8.0';   // versão da Secretaria (a do .iss e do .csproj precisam bater)
+  const VERSAO_SECRETARIA = '1.9.2';   // versão da Secretaria (a do .iss e do .csproj precisam bater)
   if (SECRETARIA) { document.documentElement.classList.add('app-secretaria'); document.title = 'Secretaria MiguelAngelus ' + VERSAO_SECRETARIA; }</script>
 <link rel="icon" type="image/svg+xml" href="img/icone.svg">
 </head>
@@ -25,7 +25,7 @@
     </div>
     <div class="splash-info">
       <div class="splash-gratis"><b>Gratuito · uso livre</b></div>
-      <div data-versao>Versão 1.9.23</div>
+      <div data-versao>Versão 1.9.24</div>
       <div>© 2026</div>
       <div><b>PASCOM</b></div>
       <div><b>São José Operário Ilha</b></div>
@@ -621,6 +621,9 @@ if (SECRETARIA) {
             <label class="campo">Cor <input type="color" data-cfg="corRespostaCor"></label>
           </div>
           <label class="check" title="Junta os versos de cada estrofe do salmo num parágrafo, em vez de uma linha por verso como no folheto"><input type="checkbox" data-cfg="salmoCorrido"> Salmo em texto corrido (não quebra a linha a cada verso)</label>
+          <label class="check" title="Ao projetar, o slide no ar fica na primeira linha da grade e o item no ar no topo do roteiro (nos cantos a grade rola como antes). Não rola enquanto você edita um texto ou logo depois de rolar a lista com o mouse."><input type="checkbox" data-cfg="noArNoTopo"> Manter o slide e o item no ar no topo da lista</label>
+          <label class="check" title="O salmista propõe o refrão (slide S.) e a assembleia repete (slide T.), como prevê a Introdução ao Lecionário"><input type="checkbox" data-cfg="salmoSalmista"> Salmo: o salmista anuncia o refrão antes do povo (S. → T.)</label>
+          <label class="check" title="Depois da última estrofe e do refrão, o refrão mais uma vez como conclusão"><input type="checkbox" data-cfg="salmoRefraoFim"> Salmo: repetir o refrão no fim, como conclusão</label>
           <p class="sutil pequeno">As imagens dos cantos da tela (brasão, padroeiro…) ficam em <b>Agenda → Paróquia</b>, para cada comunidade.</p>
 
           <h3 class="aj-sub">📺 Margem de segurança da TV</h3>
@@ -633,7 +636,7 @@ if (SECRETARIA) {
 
           <h3 class="aj-sub">📏 Tamanho dos slides</h3>
           <label class="check auto-chave" title="A cada slide, o programa calcula o tamanho da letra, as linhas e o espaço entre as palavras para o texto ocupar toda a área das margens abaixo"><input type="checkbox" data-cfg="slideAuto"> ✨ <b>Automático</b>: a letra, as linhas e o espaço entre as palavras se ajustam a cada slide para ocupar toda a área das margens</label>
-          <p class="sutil pequeno auto-dica">Para <b>separar</b> um slide em dois, deixe uma <b>linha em branco</b> no texto (Enter duas vezes); para <b>juntar</b>, tire a linha em branco.
+          <p class="sutil pequeno auto-dica">Para <b>separar</b> um slide em dois, deixe uma <b>linha em branco</b> no texto (Enter duas vezes); para <b>juntar</b>, tire a linha em branco. <b>Shift+Enter</b> deixa uma linha vazia dentro do mesmo slide.
             Cada slide tem no máximo 6 linhas (7 quando a última ficaria sozinha): um bloco maior é dividido sozinho, em partes iguais e no fim de uma frase. Negrito, itálico, sublinhado e cores do editor continuam valendo.</p>
           <label class="check so-manual"><input type="checkbox" data-cfg="quebraAuto"> Limitar linhas e caracteres por slide</label>
           <div class="linha so-manual">
@@ -889,6 +892,12 @@ if (SECRETARIA) {
                 Começar os roteiros novos de Missa desta igreja com este vídeo (1º item)</label>
               <label class="check pequeno" title="O item do vídeo já nasce com &quot;Repetir&quot; marcado. Seguido de um &quot;Apresentar eventos&quot; ou &quot;Campanhas&quot; que também repetem, forma um conjunto que passa sozinho."><input type="checkbox" id="parLocBVRepetir">
                 🔁 Repetir automaticamente</label>
+            </div>
+            <div id="parLocEspLinha" class="par-esp-linha" hidden>
+              <label class="campo" title="No portal das pastorais, quem pede um evento nesta igreja escolhe um destes espaços (ou a própria igreja). O mesmo espaço no mesmo horário aparece como 🔴 choque de sala.">🚪 Espaços desta igreja (um por linha)
+                <textarea id="parLocEspacos" rows="4" spellcheck="false" placeholder="Salão paroquial&#10;Sala São Pedro&#10;Cozinha&#10;Pátio"></textarea></label>
+              <label class="campo" title="No pedido de evento, viram caixinhas para marcar. Dois eventos na mesma hora com o mesmo recurso aparecem como 🔴.">🧰 Recursos desta igreja (um por linha)
+                <textarea id="parLocRecursos" rows="4" spellcheck="false" placeholder="Usa a cozinha&#10;Fecha o estacionamento&#10;Som externo&#10;Projetor"></textarea></label>
             </div>
             <button id="btnParLocal" class="primario">Adicionar</button>
             <button id="btnParLocalCancelar" hidden>Cancelar edição</button>
@@ -1696,6 +1705,7 @@ if (SECRETARIA) {
 <script src="js/menus.js"></script>
 <script src="js/secretaria.js"></script>
 <script src="js/secretariacadastros.js"></script>
+<script src="js/acessos.js"></script>
 <script src="js/secretariaagendag.js"></script>
 <script src="js/escala.js"></script>
 <script src="js/escalacarga.js"></script>

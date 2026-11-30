@@ -182,6 +182,16 @@ function ligarFormatacao() {
   document.addEventListener('focusout', e => {
     if (e.target === Formato.alvo) Formato.timer = setTimeout(() => { Formato.alvo = null; b.hidden = true; }, 150);
   });
+  // (1.9.24, MAT-0001 do Luciano) Shift+Enter: linha vazia DENTRO do mesmo slide (Enter duas vezes continua separando o
+  // slide). A linha leva só um caractere invisível (LINHA_VAZIA), que a divisão por linha em branco não enxerga.
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName !== 'TEXTAREA' || 'semFormato' in e.target.dataset || e.key !== 'Enter' || !e.shiftKey || e.ctrlKey || e.metaKey || e.altKey) return;
+    e.preventDefault(); e.stopPropagation();
+    const ta = e.target, ini = ta.selectionStart;
+    const noComeco = ini === 0 || ta.value[ini - 1] === '\n';
+    ta.setRangeText((noComeco ? '' : '\n') + LINHA_VAZIA + '\n', ini, ta.selectionEnd, 'end');
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  }, true);
   document.addEventListener('keydown', e => {
     if (e.target.tagName !== 'TEXTAREA' || 'semFormato' in e.target.dataset || !(e.ctrlKey || e.metaKey) || e.altKey) return;
     // Ctrl+Shift+> / Ctrl+Shift+< aumenta/diminui a letra (como no Word)

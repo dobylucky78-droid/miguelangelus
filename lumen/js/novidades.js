@@ -5,6 +5,11 @@
  * A versão mais nova fica em cima. Ao gerar uma versão nova, acrescente a entrada dela aqui.
  */
 const NOVIDADES = [
+  { versao: '1.9.24', data: '2026-11-30', itens: [
+    '↵ Linha vazia dentro do mesmo slide (pedido do Luciano): nas caixas de texto, Shift+Enter deixa uma linha em branco sem dividir o slide (por exemplo, entre o nome do santo e o do celebrante). Enter duas vezes continua começando outro slide. Antes era preciso um ponto na cor do fundo, que aparecia no tema claro.',
+    '🎶 Salmo responsorial com o salmista (pedido do Luciano): em Ajustes › Tamanho dos slides há duas opções novas, desligadas de fábrica. "O salmista anuncia o refrão antes do povo" põe um slide S. antes do primeiro T., como prevê a Introdução ao Lecionário. "Repetir o refrão no fim" acrescenta o refrão mais uma vez, como conclusão.',
+    '⬆ O que está no ar fica no topo (pedido do Luciano): ao projetar, o slide no ar sobe para a primeira linha da grade, e dá para ver quanto falta do item; no Roteiro da Missa, o item no ar sobe para o topo, com o anterior ainda à vista, para achar rápido o seguinte quando o padre pula alguma parte. Nos cantos a grade rola como antes (o cantor volta estrofes). Não rola enquanto você edita um texto, nem logo depois de rolar a lista com o mouse. Dá para desligar em Ajustes › Tamanho dos slides.',
+  ] },
   { versao: '1.9.23', data: '2026-11-26', itens: [
     '🙏 Ato Penitencial com as três fórmulas do Missal (pedido do Luciano): no próprio item do Ato Penitencial dá para escolher, até minutos antes da Missa, a 1ª (Confesso), a 2ª ("Tende compaixão de nós, Senhor") ou a 3ª, com as invocações do Missal ou as de cada tempo (Tempo Comum 1 a 5, Advento 1 a 3, Natal 1 e 2, Quaresma 1 a 3, Páscoa 1 a 5). As do tempo litúrgico do roteiro aparecem marcadas "(deste tempo)". A absolvição continua no fim das três.',
     '⏭ Na 3ª fórmula o "Senhor, tende piedade" já é dito nas invocações: o item do Kyrie logo depois fica marcado "já no Ato Penitencial (pula)", e o Próximo passa direto dele para o que vem depois. Voltando para a 1ª ou a 2ª, ele volta a aparecer.',
