@@ -472,7 +472,7 @@ function limitarSlide(s) {
   pedacos = pedacos.map(p => { const q = [...p]; while (q.length > 1 && ehLinhaVazia(q[0])) q.shift(); while (q.length > 1 && ehLinhaVazia(q[q.length - 1])) q.pop(); return q; });
   if (pedacos.length <= 1) return [s];
   const img = s.img ? { img: s.img, layout: s.layout, escurecer: s.escurecer } : {};   // slide com imagem: repete a imagem
-  return equilibrarMarcas(pedacos.map(p => p.join('\n'))).map((t, i) => ({ texto: t, rodape: s.rodape, refrao: s.refrao, ...(s.numerado && i === 0 ? { numerado: true } : {}), ...img }));
+  return equilibrarMarcas(pedacos.map(p => p.join('\n'))).map((t, i) => ({ texto: t, rodape: s.rodape, refrao: s.refrao, ...(s.salmista ? { salmista: true } : {}), ...(s.numerado && i === 0 ? { numerado: true } : {}), ...img }));
 }
 
 // (1.7.0) Slides automáticos: dentro de um bloco, as quebras de linha viram espaço — o telão decide quantas linhas o slide
@@ -874,7 +874,7 @@ function gerarSlidesBase(item) {
       const R = r ? { texto: 'T. ' + r, rodape, refrao: true } : null;
       // (1.9.24, MAT-0002 do Luciano) o salmista propõe o refrão e a assembleia repete; e, se a paróquia quiser, o refrão
       // mais uma vez no fim, como conclusão. As duas opções nascem desligadas (Ajustes › Tamanho dos slides).
-      const out = R && S.config.salmoSalmista ? [{ texto: 'S. ' + r, rodape, refrao: true, salmista: true }] : [];
+      const out = R && S.config.salmoSalmista ? [{ texto: 'S. ' + r, rodape, salmista: true }] : [];   // (1.9.27, MAT-0012) sem refrao: o S. não é o povo
       if (R) out.push({ ...R });
       dividir(item.texto).forEach((e, i) => {
         out.push({ texto: `${i + 1}. ${juntar(e).replace(/^\s*\d+\s*[.)–-]\s*/, '')}`, rodape, numerado: true });
@@ -1091,7 +1091,7 @@ function excluirSlide(i) {
   if (!s || a.rIdx < 0) return;
   const it = a.item;
   if (it.tipo === 'preces' && (s.texto || '').includes(TEXTO_OUTRAS_INTENCOES)) return toast('Para tirar este slide, desmarque "Outras intenções" no alto do item.');
-  if (s.refrao && it.tipo !== 'canto') return toast('O refrão se repete depois de cada estrofe: para mudar, edite o campo do refrão.');
+  if ((s.refrao || s.salmista) && it.tipo !== 'canto') return toast('O refrão se repete depois de cada estrofe: para mudar, edite o campo do refrão.');
   for (const ta of caixasDoItem()) {
     const campo = ta.dataset.campo, valor = String(it[campo] || '');
     const t = trechoDoSlide(valor, s);
@@ -1411,7 +1411,7 @@ function htmlCartao(s) {
   let povo = false;
   let html = esc(s.texto).split('\n').map((l, i) => {
     povo = povoDaLinha(l, povo);
-    const m = RX_QUEM.exec(l) || (i === 0 && s.numerado ? /^\s*(\d+)\.\s+/.exec(l) : null);   // P./T./L. ou nº da prece/estrofe
+    const m = RX_QUEM.exec(l) || (i === 0 && s.numerado ? /^\s*(\d+)\.\s+/.exec(l) : null) || (s.salmista ? /^\s*(S)\.\s+/.exec(l) : null);   // P./T./L., nº da prece/estrofe ou S. do salmista
     const quem = m ? `<b class="quem">${m[1]}.</b> ` : '';
     if (m) l = l.slice(m[0].length);
     return quem + (povo ? `<b>${l}</b>` : l);
@@ -3399,6 +3399,7 @@ function ligarEventos() {
   $('#btnLetrasRoteiro').addEventListener('click', porLetrasNoRoteiro);
   $('#btnDuplicarRoteiro').addEventListener('click', () => {
     const r = { ...structuredClone(S.roteiro), id: uid(), nome: S.roteiro.nome + ' (cópia)', atualizado: Date.now() };
+    delete r.celebracao;       // (1.9.27, MAT-0011) a cópia é avulsa: não conta como roteiro repetido da celebração
     r.itens.forEach(i => { i.id = uid(); });
     S.roteiros.push(r);
     DB.salvar('roteiros', r);

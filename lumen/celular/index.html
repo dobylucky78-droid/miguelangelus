@@ -441,7 +441,7 @@ function htmlSlide(s, curto) {
   const linhas = esc(s.texto).split('\n').map((l, i) => {
     const num = i === 0 && s.numerado ? /^\s*(\d+)\.\s+/.exec(l) : null;
     if (num) return (cfg.mostrarRotulos === false ? '' : `<span class="quem">${num[1]}.</span> `) + l.slice(num[0].length);
-    const m = /^\s*([PTLCD])\.\s+/.exec(l), antes = povo;
+    const m = (s.salmista ? /^\s*([PTLCDS])\.\s+/ : /^\s*([PTLCD])\.\s+/).exec(l), antes = povo;
     let quem = '';
     if (m) { povo = m[1] === 'T'; if (cfg.mostrarRotulos !== false) quem = `<span class="quem${povo ? ' povo' : ''}">${m[1]}.</span> `; l = l.slice(m[0].length); }
     else if (/^\s*(—|R\.)/.test(l)) povo = true;

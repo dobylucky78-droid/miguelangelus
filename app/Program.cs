@@ -268,6 +268,7 @@ namespace MiguelAngelus
     class JanelaPrincipal : JanelaWeb
     {
         EnvioNdi ndi;
+        bool assinouTelao;           // (1.9.27) NDI de letras transparente com o telão fechado
         EnvioNdiTelao ndiTelao;      // (1.8.5) o telão inteiro por NDI
         string erroNdi, erroNdiTelao;
         readonly Timer relogioNdi = new Timer { Interval = 2000 };
@@ -1012,6 +1013,9 @@ namespace MiguelAngelus
                 try { ndi = EnvioNdi.Criar(string.IsNullOrWhiteSpace(nome) ? "MiguelAngelus Letras" : nome.Trim(), out erroNdi); }
                 catch (Exception ex) { erroNdi = ex.Message; ndi = null; }
                 if (ndi != null) erroNdi = null;
+                // (1.9.27) ligado com o telão fechado (depois de já ter sido aberto): começa transparente
+                if (ndi != null && JanelaProjecao.JaAbriu && JanelaProjecao.Aberta == null) ndi.Ocultar(true);
+                if (!assinouTelao) { assinouTelao = true; JanelaProjecao.AbriuOuFechou += aberta => ndi?.Ocultar(!aberta); }
             }
             else if (!ligar && ndi != null) { ndi.Dispose(); ndi = null; erroNdi = null; }
             relogioNdi.Enabled = ndi != null || ndiTelao != null;
@@ -1096,8 +1100,11 @@ namespace MiguelAngelus
         // (1.8.5) a janela de projeção aberta agora, para o envio do telão inteiro por NDI (lida de outra linha)
         internal static volatile IntPtr Atual;
         internal static JanelaProjecao Aberta;
-        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Atual = Handle; Aberta = this; }
-        protected override void OnFormClosed(FormClosedEventArgs e) { if (Atual == Handle) { Atual = IntPtr.Zero; Recorte = Rectangle.Empty; } if (Aberta == this) Aberta = null; base.OnFormClosed(e); }
+        protected override void OnHandleCreated(EventArgs e) { base.OnHandleCreated(e); Atual = Handle; Aberta = this; JaAbriu = true; AbriuOuFechou?.Invoke(true); }
+        internal static bool JaAbriu;
+        protected override void OnFormClosed(FormClosedEventArgs e) { if (Atual == Handle) { Atual = IntPtr.Zero; Recorte = Rectangle.Empty; } if (Aberta == this) Aberta = null; base.OnFormClosed(e); if (Aberta == null) AbriuOuFechou?.Invoke(false); }
+        // (1.9.27, backlog 17 do Cast) para o NDI de letras ficar transparente com o telão fechado
+        internal static event Action<bool> AbriuOuFechou;
 
         // ---------- (1.9.18) margem de segurança da TV ----------
         // Muitas TVs cortam as bordas da imagem (overscan): o texto de cima e de baixo some. A janela continua cobrindo a

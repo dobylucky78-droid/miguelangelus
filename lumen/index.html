@@ -25,7 +25,7 @@
     </div>
     <div class="splash-info">
       <div class="splash-gratis"><b>Gratuito · uso livre</b></div>
-      <div data-versao>Versão 1.9.26</div>
+      <div data-versao>Versão 1.9.27</div>
       <div>© 2026</div>
       <div><b>PASCOM</b></div>
       <div><b>São José Operário Ilha</b></div>
@@ -132,7 +132,7 @@ if (SECRETARIA) {
         <hr>
         <button data-menu="temaLiturgico">✝ Temas por tempo litúrgico…</button>
         <button data-menu="avisosParoquiais">📢 Avisos paroquiais…</button>
-        <button data-menu="roteirosRepetidos">🧹 Juntar roteiros repetidos…</button>
+        <button data-menu="roteirosRepetidos">🧹 Roteiros repetidos (escolher qual fica)…</button>
       </div>
     </div>
     <div class="menu"><button class="menu-titulo">Ajuda</button>
@@ -1603,6 +1603,26 @@ if (SECRETARIA) {
       <span class="espaco"></span>
       <button value="um" formnovalidate title="Como antes: um roteiro só, sem ligar às celebrações da Agenda">Só um roteiro, sem ligar à agenda</button>
       <button value="criar" id="btnDistCriar" class="primario">Criar roteiros</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ============ (1.9.27, MAT-0011) Roteiros repetidos: escolher qual fica ============ -->
+<dialog id="dlgRepetidos">
+  <form method="dialog" class="form">
+    <h2>Roteiros repetidos</h2>
+    <p class="sutil pequeno">Estas celebrações têm mais de um roteiro (em geral, montados em computadores diferentes antes de a nuvem
+      sincronizar). Marque <b>qual fica</b> em cada uma; as diferenças são comparadas com a marcada.</p>
+    <div id="repLista" class="rep-lista"></div>
+    <div class="rep-outras">
+      <b>As outras:</b>
+      <label><input type="radio" name="repOutras" value="guardar" checked> guardar como roteiros avulsos, com "(cópia)" no nome</label>
+      <label><input type="radio" name="repOutras" value="apagar"> apagar aqui e na nuvem</label>
+    </div>
+    <div class="linha">
+      <button value="depois" formnovalidate>Decidir depois</button>
+      <span class="espaco"></span>
+      <button value="aplicar" class="primario">Ficar com as marcadas</button>
     </div>
   </form>
 </dialog>

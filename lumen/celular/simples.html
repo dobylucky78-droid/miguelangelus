@@ -219,7 +219,7 @@ function htmlSlide(s) {
   var corR = cfg.corResposta ? String(cfg.corRespostaCor || '#ffd166').replace(/[^#0-9a-fA-F]/g, '') : '';
   var resp = corR ? '<span class="resp" style="color:' + corR + '">' : '<span class="resp">';
   var html = esc(s.texto).split('\n').map(function (l) {
-    var m = /^\s*([PTLCD])\.\s+/.exec(l), quem = '';
+    var m = (s.salmista ? /^\s*([PTLCDS])\.\s+/ : /^\s*([PTLCD])\.\s+/).exec(l), quem = '';
     if (m) { povo = m[1] === 'T'; quem = '<span class="quem' + (povo ? ' povo' : '') + '"' + (povo && corR ? ' data-cor="' + corR + '"' : '') + '>' + m[1] + '.</span> '; l = l.slice(m[0].length); }
     else if (/^\s*(—|R\.)/.test(l)) povo = true;
     return quem + (povo ? resp + l + '</span>' : l);

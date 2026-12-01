@@ -5,6 +5,12 @@
  * A versão mais nova fica em cima. Ao gerar uma versão nova, acrescente a entrada dela aqui.
  */
 const NOVIDADES = [
+  { versao: '1.9.27', data: '2026-12-01', itens: [
+    '🧹 Roteiros repetidos (pedido do Luciano): quando uma celebração da Agenda tem mais de um roteiro, a janela mostra todos, com quando cada um foi mexido, quantos cantos e itens tem e o que muda entre eles (item a mais, a menos, texto diferente, ordem trocada). Dá para abrir cada um (👁) e marcar qual fica. As outras viram roteiros avulsos "(cópia)", sem perder nada, ou, se preferir, são apagadas. Menu: Ferramentas › 🧹 Roteiros repetidos (escolher qual fica)…',
+    '📋 Duplicar um roteiro não cria mais uma cópia presa à mesma celebração (era daí que vinham muitos repetidos): a cópia nasce avulsa.',
+    '🎶 Salmo com o salmista (correção pedida pelo Luciano): o slide "S." do refrão agora sai na cor de quem proclama, como o P. e o L., no telão, no card e nos celulares; só o T. fica na cor da assembleia.',
+    '📺 Letras por NDI: com o telão fechado, a faixa de letras fica vazia (não aparece mais por cima da câmera no Cast ou no OBS). Ao abrir o telão de novo, volta o slide do momento. Quem usa o NDI sem abrir o telão não percebe diferença.',
+  ] },
   { versao: '1.9.26', data: '2026-12-01', itens: [
     '📿 Outros terços que a Igreja reza, já prontos: Terço da Misericórdia, Terço das Santas Chagas, Coroa de São Miguel Arcanjo (9 saudações), Terço das Sete Dores de Nossa Senhora, Terço de Nossa Senhora das Lágrimas, Coroa Franciscana (Sete Alegrias) e Coroinha da Imaculada Conceição (12 estrelas). No item do terço, escolha em Versão; ou em Ajustes › 📿 Terço › Novo roteiro. São orações de devoção tradicionais: a redação varia um pouco de livreto para livreto, então confira com o da paróquia (dá para corrigir em ✎ Editar).',
     '📖 História deste terço: no item do terço, um botão conta de onde veio aquele terço e dá uma referência para pesquisar mais. Nas versões criadas pela paróquia, a história se escreve no próprio editor.',
