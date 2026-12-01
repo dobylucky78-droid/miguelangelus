@@ -593,7 +593,8 @@ function desenharTerco() {
   const img = /^data:image\//.test(cfg.tercoImagem || '') ? cfg.tercoImagem : 'img/nossa-senhora-terco.svg';
   if (e.getAttribute('src') !== img) e.src = img;
   const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svgTerco(+slide.terco.feitas || 0, slide.terco.atual ?? -1,
-    { modelo: cfg.tercoModelo, contas: cfg.tercoContas, vez: cfg.corRotulo, linha: cfg.corTexto }));
+    { modelo: cfg.tercoModelo, contas: cfg.tercoContas, vez: cfg.corRotulo, linha: cfg.corTexto,
+      forma: { grupos: slide.terco.grupos, porGrupo: slide.terco.porGrupo, pingente: slide.terco.pingente } }));   // (1.9.26) outras formas de terço
   if (d.getAttribute('src') !== url) d.src = url;
 }
 

@@ -5,6 +5,16 @@
  * A versão mais nova fica em cima. Ao gerar uma versão nova, acrescente a entrada dela aqui.
  */
 const NOVIDADES = [
+  { versao: '1.9.26', data: '2026-12-01', itens: [
+    '📿 Outros terços que a Igreja reza, já prontos: Terço da Misericórdia, Terço das Santas Chagas, Coroa de São Miguel Arcanjo (9 saudações), Terço das Sete Dores de Nossa Senhora, Terço de Nossa Senhora das Lágrimas, Coroa Franciscana (Sete Alegrias) e Coroinha da Imaculada Conceição (12 estrelas). No item do terço, escolha em Versão; ou em Ajustes › 📿 Terço › Novo roteiro. São orações de devoção tradicionais: a redação varia um pouco de livreto para livreto, então confira com o da paróquia (dá para corrigir em ✎ Editar).',
+    '📖 História deste terço: no item do terço, um botão conta de onde veio aquele terço e dá uma referência para pesquisar mais. Nas versões criadas pela paróquia, a história se escreve no próprio editor.',
+    '🔢 Versões do terço com qualquer número de grupos e de contas (por exemplo, 9 saudações de 3 Ave-Marias, ou 7 dores de 7). O desenho do terço no telão acompanha. Nos textos das versões, um bloco só com [Pai-Nosso], [Ave-Maria], [Ave-Maria ×3], [Glória ao Pai], [Salve-Rainha] ou [Creio] traz a oração inteira.',
+  ] },
+  { versao: '1.9.25', data: '2026-11-30', itens: [
+    '📿 Terço com as orações de volta: desde meados de novembro, o terço mostrava só "P. Ave-Maria / T. Amém." no lugar da Ave-Maria, do Pai-Nosso, do Glória e da Salve-Rainha. Agora aparecem os textos inteiros, como antes.',
+    '🎵 "Senhor, tende piedade" rezado ou cantado: nas Missas montadas pela Liturgia do dia, pela Agenda ou por modelo, o Kyrie vem rezado (o texto das partes fixas) e dá para escolher uma música do momento Ato Penitencial, como no Glória e no Santo. A música aparece também nas cifras e partituras dos músicos. Na 3ª fórmula ele continua pulando sozinho quando está rezado; com música escolhida, canta-se. Vale também para os roteiros de hoje em diante que já estavam prontos.',
+    '🙌 Glória rezado nas festas da semana: quando a Liturgia do dia marca Glória num dia de semana (festa de apóstolo, por exemplo), ele vem rezado, com o texto, e dá para trocar por um canto. Antes vinha um espaço vazio para escolher música. Nos dias comuns da semana continua sem Glória, como manda o Missal.',
+  ] },
   { versao: '1.9.24', data: '2026-11-30', itens: [
     '↵ Linha vazia dentro do mesmo slide (pedido do Luciano): nas caixas de texto, Shift+Enter deixa uma linha em branco sem dividir o slide (por exemplo, entre o nome do santo e o do celebrante). Enter duas vezes continua começando outro slide. Antes era preciso um ponto na cor do fundo, que aparecia no tema claro.',
     '🎶 Salmo responsorial com o salmista (pedido do Luciano): em Ajustes › Tamanho dos slides há duas opções novas, desligadas de fábrica. "O salmista anuncia o refrão antes do povo" põe um slide S. antes do primeiro T., como prevê a Introdução ao Lecionário. "Repetir o refrão no fim" acrescenta o refrão mais uma vez, como conclusão.',

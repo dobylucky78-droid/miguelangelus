@@ -775,6 +775,7 @@ async function trazerIntencoesSecretaria(it) {
 function gerarSlidesBase(item) {
   switch (item.tipo) {
     case 'canto': {
+      if (kyrieJaDito(item)) return [];
       const c = S.cantos.find(c => c.id === item.cantoId);
       const fala = t => dividir(t || '').map(x => ({ texto: x, rodape: item.momento || '' }));
       // Ato Penitencial cantado: o convite e a absolvição do padre continuam em volta do canto
@@ -1672,7 +1673,7 @@ function opcoesFormula(parte, sel, rotuloVazio) {
 // (1.9.23) Ato Penitencial na 3ª fórmula: o "Senhor, tende piedade" já foi dito nas invocações, então o item do Kyrie
 // logo depois fica sem slides e o Próximo/Anterior passa direto por ele
 function kyrieJaDito(it) {
-  if (it?.tipo !== 'ordinario' || it.parte !== 'kyrie') return false;
+  if (!ehKyrie(it) || (it.tipo === 'canto' && it.cantoId)) return false;     // com música escolhida, canta-se
   const itens = S.roteiro?.itens || [], i = itens.indexOf(it);
   if (i < 0) return false;
   const ant = itens.slice(0, i).reverse().find(x => x.tipo === 'ordinario');
@@ -1955,6 +1956,8 @@ function resumoItem(it) {
     case 'canto': {
       const c = S.cantos.find(c => c.id === it.cantoId);
       const o = !c && it.oracaoId && oracaoDe(it);
+      if (kyrieJaDito(it)) return { rot: it.momento, tit: 'Senhor, tende piedade · já no Ato Penitencial (pula)', vazio: false };
+      if (it.kyrie && !c) return { rot: it.momento, tit: 'Senhor, tende piedade (rezado)', vazio: false };
       return { rot: it.momento || 'Canto', tit: c ? c.titulo : o ? `${o.titulo} (rezada)` : it.textoRezado ? `${it.sequencia || it.momento || 'Canto'} (rezado)` : 'escolher canto…', vazio: !c && !o && !it.textoRezado };
     }
     case 'leitura': return { rot: it.titulo || 'Leitura', tit: it.ref || 'informar referência…', vazio: !it.ref };
@@ -2643,6 +2646,16 @@ const temMomento = (itens, momento, parte) => itens.some(i => (i.tipo === 'canto
 const itemRezado = (it, momento, texto, extra = {}) => ({ id: it?.id || uid(), tipo: 'canto', momento, cantoId: '', textoRezado: desfazerHifens(texto.trim()),
   ...(it?.numFolheto ? { numFolheto: it.numFolheto } : {}), ...extra });
 
+// (1.9.25, MAT-0007) O "Senhor, tende piedade" das partes fixas vira item de canto "rezado" (como o Glória): fica o texto
+// rezado até alguém escolher uma música do momento Ato Penitencial. kyrie: true = é o Kyrie (a 3ª fórmula o pula, se rezado).
+const ehKyrie = i => (i?.tipo === 'ordinario' && i.parte === 'kyrie') || (i?.tipo === 'canto' && !!i.kyrie);
+function kyrieCantavel(itens) {
+  const k = itens.findIndex(i => i.tipo === 'ordinario' && i.parte === 'kyrie');
+  const p = k >= 0 && Ordinario.parte('kyrie');
+  if (!p) return null;
+  return [...itens.slice(0, k), itemRezado(itens[k], 'Ato Penitencial', p.slides.join('\n\n'), { kyrie: true }), ...itens.slice(k + 1)];
+}
+
 function separarGloria(itens) {
   if (temMomento(itens, 'Glória', 'gloria')) return null;
   const k = itens.findIndex(i => i.tipo === 'texto' && /hino de louvor|^gloria/.test(semAcento(i.titulo || '')) && /gl[oó]ria a deus nas alturas/i.test(i.texto || ''));
@@ -2734,6 +2747,7 @@ function completarEisCordeiro(itens) {
 function chaveNoModelo(i) {
   const t = semAcento(i.titulo || '').toLowerCase().replace(/^\d+\.\s*/, '');
   const MESMA = { santo: 'santo', cordeiro: 'cordeiro', gloria: 'gloria' };
+  if (ehKyrie(i)) return 'kyrie';
   if (i.tipo === 'canto') return { 'Santo': 'santo', 'Cordeiro': 'cordeiro', 'Glória': 'gloria' }[i.momento] || 'canto:' + i.momento;
   if (i.tipo === 'ordinario') return MESMA[i.parte] || 'ord:' + i.parte;
   if (i.tipo === 'leitura' || i.tipo === 'texto') {
@@ -2805,8 +2819,11 @@ function separarCantaveis(itens) {
 // Nos roteiros que já existem (e nos que chegam da nuvem de um computador com versão antiga). Não muda o que já está separado.
 async function separarCantaveisNosRoteiros() {
   let n = 0;
+  const hoje = isoData(new Date());
   for (const r of S.roteiros) {
-    const novos = separarCantaveis(r.itens || []);
+    let novos = separarCantaveis(r.itens || []);
+    // (1.9.25) nos roteiros de hoje em diante, o Kyrie das partes fixas passa a poder ser cantado
+    if ((r.data || '') >= hoje) novos = kyrieCantavel(novos || r.itens || []) || novos;
     if (!novos) continue;
     r.itens = novos;
     await DB.salvar('roteiros', r);
@@ -3401,6 +3418,7 @@ function ligarEventos() {
     const temAlgo = S.roteiro.itens.some(i => temConteudoNoModelo(i));
     if (temAlgo && !confirm('Aplicar o modelo neste roteiro?\n\nA ordem das partes passa a ser a do modelo. As leituras, o salmo, os cantos escolhidos, as orações e as antífonas que já estão nele continuam.')) return;
     S.roteiro.itens = mesclarComModelo(S.roteiro.itens, m);
+    S.roteiro.itens = kyrieCantavel(S.roteiro.itens) || S.roteiro.itens;
     salvarRoteiro();
     S.atual = null;
     renderRoteiroLista(); renderCabecalho(); renderSlides();

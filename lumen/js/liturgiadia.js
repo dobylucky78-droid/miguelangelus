@@ -164,7 +164,7 @@ async function buscarOracoesDoDia(d) {
 }
 
 // "… vosso serviço. Por nosso Senhor Jesus Cristo…" → "P. … vosso serviço.\nPor nosso Senhor Jesus Cristo…\nT. Amém."
-function textoOracao(t) {
+function oracaoPresidencial(t) {
   const fins = [...t.matchAll(/\s(Por nosso Senhor|Por Cristo|Vós que viveis|Que vive|Ele que vive|Que viveis)\b/g)];
   const k = fins.length ? fins[fins.length - 1].index : -1;
   const corpo = k > 0 ? t.slice(0, k).trim() : t, fim = k > 0 ? t.slice(k).trim() : '';
@@ -175,7 +175,7 @@ function itemAntifona(titulo, t) {
   const m = t.match(/\s*\(([^()]*\d[^()]*)\)\s*\.?\s*$/);
   return { id: uid(), tipo: 'texto', antifona: true, titulo: m ? `${titulo} (${m[1].trim()})` : titulo, texto: m ? t.slice(0, m.index).trim() : t };
 }
-const itemOracao = (titulo, t) => ({ id: uid(), tipo: 'texto', titulo, texto: textoOracao(t) });
+const itemOracao = (titulo, t) => ({ id: uid(), tipo: 'texto', titulo, texto: oracaoPresidencial(t) });
 
 function comOracoesDoDia(itens, ora, temAntEntrada) {
   if (!ora) return itens;
@@ -189,7 +189,7 @@ function comOracoesDoDia(itens, ora, temAntEntrada) {
     const item = itemOracao('Oração da Coleta', ora.coleta);
     if (c >= 0) itens[c] = item;
     else {
-      const g = achar(i => i.momento === 'Glória'), k = achar(i => i.parte === 'kyrie');
+      const g = achar(i => i.momento === 'Glória'), k = achar(ehKyrie);
       itens.splice((g >= 0 ? g : k) + 1, 0, item);
     }
   }
@@ -217,7 +217,12 @@ function itensDaLiturgia(r, domingo, comOE2, ora, d = new Date()) {
   const itens = Ordinario.modelos[domingo ? 'dominical' : 'semanal'].map(x => ({ id: uid(), ...structuredClone(x) }));
   const achar = f => itens.findIndex(f);
   // Glória e Creio conforme a página (ex.: festas na semana)
-  if (!domingo && r.gloria && achar(i => i.momento === 'Glória') < 0) itens.splice(achar(i => i.parte === 'kyrie') + 1, 0, { id: uid(), tipo: 'canto', momento: 'Glória', cantoId: '' });
+  // (1.9.25, MAT-0006) nas festas da semana o Glória vem rezado (o texto das partes fixas), e dá para escolher um canto
+  if (!domingo && r.gloria && achar(i => i.momento === 'Glória') < 0) {
+    const g = Ordinario.parte('gloria');
+    const novo = g ? itemRezado(null, 'Glória', g.slides.map(s => RX_QUEM.test(s) ? s : 'T. ' + s).join('\n\n')) : { id: uid(), tipo: 'canto', momento: 'Glória', cantoId: '' };
+    itens.splice(achar(ehKyrie) + 1, 0, novo);
+  }
   if (domingo && !r.creio) { const c = achar(i => i.parte === 'creio-niceno'); if (c >= 0) itens.splice(c, 1); }
   // (1.8.10) domingos do Advento e da Quaresma: sem Glória (a Paulus não marca "glória" neles)
   if (domingo && !r.gloria) { const g = achar(i => i.momento === 'Glória'); if (g >= 0) itens.splice(g, 1); }
@@ -260,7 +265,8 @@ function itensDaLiturgia(r, domingo, comOE2, ora, d = new Date()) {
     const regra = regraEuc(d), oe = domingo ? 'oe3' : 'oe2';
     if (!regra.semMissa) inserirEucaristia(itens, oe, prefacioDoDia(oeDe(oe), regra));
   }
-  return comOracoesDoDia(itens, ora, !!r.antifona);
+  const pronto = comOracoesDoDia(itens, ora, !!r.antifona);
+  return kyrieCantavel(pronto) || pronto;          // (1.9.25, MAT-0007) Kyrie rezado ou cantado
 }
 
 // ---------- Diálogo ----------

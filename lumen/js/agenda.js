@@ -503,7 +503,8 @@ async function criarRoteiroDaCelebracao(o, itens) {
     // Missa: modelo dominical aos domingos, semanal nos outros dias; Terço, Ângelus e Adoração já vêm montados (terco.js);
     // outras celebrações começam vazias
     const modelo = ehMissa(o.tipo) ? (d.getDay() === 0 ? 'dominical' : 'semanal') : null;
-    r.itens = modelo ? comSequencia(d, comRitoProprio(o.tipo, Ordinario.modelos[modelo].map(x => ({ id: uid(), ...structuredClone(x) }))))
+    const base = modelo && Ordinario.modelos[modelo].map(x => ({ id: uid(), ...structuredClone(x) }));
+    r.itens = modelo ? comSequencia(d, comRitoProprio(o.tipo, kyrieCantavel(base) || base))      // (1.9.25) Kyrie rezado ou cantado
       : o.tipo === 'Terço' ? itensDoTerco(d)
       : o.tipo === 'Ângelus' ? [novoItem('angelus')]
       : o.tipo === 'Adoração' ? itensDaAdoracao()

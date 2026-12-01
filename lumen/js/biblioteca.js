@@ -76,7 +76,7 @@ function lugarDaParte(itens, k) {
       i = ach(x => x.tipo === 'canto' && x.momento === 'Entrada');
       return i >= 0 ? i + 1 : Math.max(0, ach(x => x.tipo === 'ordinario' && x.parte === 'saudacao'));
     case 'coleta':
-      i = ach(x => x.momento === 'Glória', x => x.parte === 'gloria', tit(/^gloria/), x => x.parte === 'kyrie', x => x.parte === 'ato-penitencial');
+      i = ach(x => x.momento === 'Glória', x => x.parte === 'gloria', tit(/^gloria/), ehKyrie, x => x.parte === 'ato-penitencial');
       return i >= 0 ? i + 1 : Math.max(0, ach(x => x.tipo === 'leitura', x => x.tipo === 'salmo'));
     case 'oferendas':
       i = ach(x => x.parte === 'orai-irmaos', tit(/^orai,? irmaos/));
@@ -135,10 +135,10 @@ async function textosDaApi(r) {
   const o = await buscarOracoesDoDia(lit.data);
   const f = {};
   if (o.antEntrada) { const it = itemAntifona('Antífona de Entrada', o.antEntrada); f.antEntrada = { titulo: it.titulo, texto: it.texto }; }
-  if (o.coleta) f.coleta = { titulo: 'Oração do Dia (Coleta)', texto: textoOracao(o.coleta) };
-  if (o.oferendas) f.oferendas = { titulo: 'Oração sobre as Oferendas', texto: textoOracao(o.oferendas) };
+  if (o.coleta) f.coleta = { titulo: 'Oração do Dia (Coleta)', texto: oracaoPresidencial(o.coleta) };
+  if (o.oferendas) f.oferendas = { titulo: 'Oração sobre as Oferendas', texto: oracaoPresidencial(o.oferendas) };
   if (o.antComunhao) { const it = itemAntifona('Antífona da Comunhão', o.antComunhao); f.antComunhao = { titulo: it.titulo, texto: it.texto }; }
-  if (o.depois) f.depois = { titulo: 'Oração depois da Comunhão', texto: textoOracao(o.depois) };
+  if (o.depois) f.depois = { titulo: 'Oração depois da Comunhão', texto: oracaoPresidencial(o.depois) };
   return f;
 }
 
