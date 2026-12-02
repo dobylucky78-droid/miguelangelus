@@ -1047,7 +1047,7 @@ function ligarEucaristia() {
     const a = e.target.files[0];
     e.target.value = '';
     if (!a) return;
-    try { await importarTextosEuc(JSON.parse(await lerTexto(a))); }
+    try { await importarTextosEuc(await lerJson(a)); }
     catch (err) { alert('Não foi possível importar:\n' + err.message); }
   });
   $('#arqFolhetosEuc').addEventListener('change', async e => {

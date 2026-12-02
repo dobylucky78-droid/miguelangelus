@@ -21,6 +21,7 @@ const cifraParaPapel = t => t.split('\n').filter(l => !/^\s*[EBGDAe]\|/.test(l) 
 
 // Texto do item para a versão completa (sem repetir o refrão a cada estrofe, como no telão)
 function textoParaImprimir(it) {
+  if (kyrieJaDito(it)) return '';           // (MAT-0022) Kyrie que pula depois da 3ª fórmula
   if (it.tipo === 'canto') {
     const c = S.cantos.find(x => x.id === it.cantoId);
     if (c) return [it.textoAntes, letraNaOrdem(c), it.textoDepois].filter(t => (t || '').trim()).join('\n\n');
@@ -45,7 +46,9 @@ function htmlImpressao(r, modelo) {
     const res = resumoItem(it), c = it.tipo === 'canto' ? S.cantos.find(x => x.id === it.cantoId) : null;
     // (1.9.14) prefácio e oração eucarística: a página no Missal (pedido do Luciano)
     const pagEuc = ['prefacio', 'eucaristica'].includes(it.tipo) && typeof pagMissal === 'function' ? pagMissal(it.tipo === 'prefacio' ? it.prefId : it.oeId) : '';
-    const ficha = c ? [fichaCanto(c), c.tom ? 'Tom: ' + c.tom : ''].filter(Boolean).join(' · ') : pagEuc ? 'Missal ' + pagEuc : '';
+    // (MAT-0022) 3ª fórmula livre ou cantada do Ato Penitencial: a rubrica do Missal (3ª edição, p. 435–436)
+    const t3 = atoNaTerceira(it) && (it.tipo === 'canto' || it.formula === '3-livre') ? '3ª fórmula livre ou cantada · Missal p. 435–436' : '';
+    const ficha = [c ? [fichaCanto(c), c.tom ? 'Tom: ' + c.tom : ''].filter(Boolean).join(' · ') : pagEuc ? 'Missal ' + pagEuc : '', t3].filter(Boolean).join(' · ');
     const cab = `<div class="cab"><span class="n">${i + 1}</span><span class="rot">${esc(res.rot)}</span>
       <span class="tit">${esc(tirarMarcas(res.tit || ''))}</span>${ficha ? `<span class="ficha">${esc(ficha)}</span>` : ''}</div>`;
     let corpo = '';

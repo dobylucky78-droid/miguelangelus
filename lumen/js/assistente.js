@@ -213,7 +213,9 @@ function linhasFitilhos() {
   L.push({ parte: 'Missa do dia', pag: f.dia || pDia,
     det: (op ? op.nome : 'Dia de semana com Missa própria (Próprio do Tempo)') + ' · coleta, oferendas e depois da comunhão',
     falta: 'anote a página ↓', conf: !f.dia && chDia && aConferir(chDia) });
-  L.push({ parte: 'Rito da Missa', pag: pp('mr-inicio').pag, det: 'Ritos iniciais', conf: aConferir('mr-inicio') });
+  // (MAT-0022) Ato Penitencial na 3ª fórmula livre ou cantada: a rubrica fica nas p. 435–436 (3ª edição)
+  const ap3 = (r?.itens || []).some(x => typeof atoNaTerceira === 'function' && atoNaTerceira(x) && (x.tipo === 'canto' || x.formula === '3-livre'));
+  L.push({ parte: 'Rito da Missa', pag: pp('mr-inicio').pag, det: 'Ritos iniciais' + (ap3 ? ' · Ato Penitencial: 3ª fórmula livre ou cantada (p. 435–436 na 3ª edição)' : ''), conf: aConferir('mr-inicio') });
   if (oe && oe.pref !== 'livre' && (!prefId || prefId === oe.proprio))
     L.push({ parte: 'Prefácio', junto: true, det: 'Vem junto com a Oração Eucarística (prefácio próprio)' });
   else {

@@ -163,6 +163,103 @@ async function buscarOracoesDoDia(d) {
   return r;
 }
 
+// ---------- (MAT-0027) Memória facultativa: escolher a celebração na hora de buscar as orações ----------
+// A v2 da API traz uma celebração por dia (na memória facultativa, o dia de semana). A v3 (ainda em teste no projeto do
+// Dancrf) traz todas: { data, celebracoes: [{ id, liturgia, cor, principal, oracoes, antifonas, leituras }] }, a principal
+// com principal: true e a memória facultativa como opção. Usamos a v3 só para isto; se ela falhar, fica a v2 como antes.
+const URL_LIT_API3 = 'https://liturgia.up.railway.app/v3/';
+function buscarCelebracoesDoDia(d) {
+  const iso = isoData(d);
+  LitDia.v3 ||= {};
+  return LitDia.v3[iso] ||= (async () => {
+    const url = `${URL_LIT_API3}?dia=${d.getDate()}&mes=${d.getMonth() + 1}&ano=${d.getFullYear()}`;
+    const txt = NO_APP ? (await httpApp(url)).texto : await (await fetch(url)).text();
+    const j = JSON.parse(txt);
+    if (j.erro) throw new Error(j.erro);
+    if (deDataBR(j.data) !== iso) throw new Error('veio a liturgia de outro dia');
+    const lista = (Array.isArray(j.celebracoes) ? j.celebracoes : []).filter(c => c && tLimpo(c.liturgia) && c.oracoes);
+    if (!lista.length) throw new Error('resposta em formato inesperado');
+    return lista.map(c => ({ id: tLimpo(c.id) || tLimpo(c.liturgia), liturgia: tLimpo(c.liturgia), cor: tLimpo(c.cor), principal: !!c.principal,
+      oracoes: c.oracoes, antifonas: c.antifonas || {} }));
+  })().catch(e => { delete LitDia.v3[iso]; throw e; });
+}
+// nunca falha: { lista } (só quando há mais de uma celebração) ou { erro }
+async function opcoesCelebracaoDoDia(d) {
+  try { const l = await buscarCelebracoesDoDia(d); return { lista: l.length > 1 ? l : [] }; }
+  catch (e) { return { lista: [], erro: e.message || String(e) }; }
+}
+const oracoesDaCelebracao = c => {
+  const o = c.oracoes || {}, a = c.antifonas || {}, t = tLimpo;
+  return { coleta: t(o.coleta), oferendas: t(o.oferendas), depois: t(o.comunhao), antEntrada: t(a.entrada), antComunhao: t(a.comunhao) };
+};
+// "São João Damasceno, presbítero e doutor da Igreja. Memória Facultativa" → "sao joao damasceno"
+const nomeSantoApi = s => semAcento(String(s || '')).toLowerCase().split(/[,.;(]/)[0].replace(/\s+/g, ' ').trim();
+
+// Janela: "Hoje há duas opções de Missa". Devolve a celebração escolhida (Cancelar = a principal).
+function perguntarCelebracao(lista, d) {
+  return new Promise(ok => {
+    const dlg = document.createElement('dialog');
+    dlg.className = 'dlg-celebracao';
+    const pri = lista.find(c => c.principal) || lista[0];
+    dlg.innerHTML = `<form method="dialog" class="form">
+      <h2>Hoje há ${lista.length === 2 ? 'duas' : lista.length} opções de Missa</h2>
+      <p class="sutil pequeno">${esc(dataCurta(d))}: a memória facultativa é opcional — escolha a que vai ser celebrada. As orações e as antífonas vêm da celebração escolhida (API Liturgia Diária, de Dancrf); as leituras são as mesmas.</p>
+      ${lista.map((c, i) => `<label style="display:flex;gap:8px;align-items:flex-start;text-align:left;margin:8px 0;cursor:pointer">
+        <input type="radio" name="cel" value="${i}" ${c === pri ? 'checked' : ''} style="flex:none;width:auto;margin:3px 0 0">
+        <span>${esc(c.liturgia)} <span class="sutil">(${esc(c.cor.toLowerCase())}${c.principal ? ', a do dia' : ''})</span></span></label>`).join('')}
+      <div class="linha"><span class="espaco"></span><button value="ok" class="primario">Usar esta</button></div></form>`;
+    document.body.appendChild(dlg);
+    dlg.addEventListener('close', () => {
+      const i = +(dlg.querySelector('input[name=cel]:checked')?.value ?? -1);
+      dlg.remove();
+      ok(dlg.returnValue === 'ok' && lista[i] ? lista[i] : pri);
+    });
+    dlg.showModal();
+  });
+}
+
+// A celebração escolhida para um roteiro: a já gravada nele, a da 💡 Dica ("Missa de") ou pergunta. null = só uma no dia
+// (ou a v3 fora do ar: aí `aviso` diz que não deu para ver).
+async function celebracaoParaRoteiro(r, d, { perguntar = true } = {}) {
+  const { lista, erro } = await opcoesCelebracaoDoDia(d);
+  if (!lista.length) return { cel: null, aviso: erro ? 'não deu para ver se hoje há memória facultativa' : '' };
+  const gravada = r?.celebracaoApi && lista.find(c => c.id === r.celebracaoApi.id);
+  if (gravada) return { cel: gravada };
+  const dica = r && opcaoDaDica(r);
+  if (dica) {
+    const achou = dica === 'semana' ? lista.find(c => c.principal) : lista.find(c => !c.principal && dica.includes(nomeSantoApi(c.liturgia)));
+    if (achou) return { cel: achou };
+  }
+  return perguntar ? { cel: await perguntarCelebracao(lista, d) } : { cel: null };
+}
+// o que a equipe escolheu em "Missa de" na 💡 Dica: 'semana', o nome (sem acento) da memória, ou '' (não escolheu)
+function opcaoDaDica(r) {
+  try {
+    if (!r?.fitilhos?.missa) return '';
+    const ops = opcoesMissaDia(litCompleta(r)), op = ops.find(o => o.v === r.fitilhos.missa);
+    if (!op || op === ops[0]) return op === ops[0] ? 'semana' : '';
+    return / \(memória facultativa\)$/.test(op.nome) ? semAcento(op.nome).toLowerCase() : '';
+  } catch { return ''; }
+}
+// grava a escolha no roteiro: celebracaoApi + o "Missa de" da 💡 Dica (fitilhos e 📚 Textos da paróquia seguem) + a cor
+function gravarCelebracao(r, cel) {
+  if (!r || !cel) return;
+  r.celebracaoApi = { id: cel.id, liturgia: cel.liturgia, principal: cel.principal };
+  const f = { ...(r.fitilhos || {}) }, antes = f.missa || '';
+  delete f.missa;
+  if (!cel.principal) {
+    try {
+      const nome = nomeSantoApi(cel.liturgia);
+      const op = opcoesMissaDia(litCompleta(r)).find(o => / \(memória facultativa\)$/.test(o.nome) && semAcento(o.nome).toLowerCase().includes(nome));
+      if (op) f.missa = op.v;
+    } catch (e) { console.warn('memória na Dica', e); }
+  }
+  if ((f.missa || '') !== antes) delete f.dia;            // a página anotada era da outra Missa
+  if (Object.keys(f).length) r.fitilhos = f; else delete r.fitilhos;
+  const cor = semAcento(cel.cor || '').toLowerCase();
+  if (Liturgia.CORES?.[cor]) r.cor = cor;
+}
+
 // "… vosso serviço. Por nosso Senhor Jesus Cristo…" → "P. … vosso serviço.\nPor nosso Senhor Jesus Cristo…\nT. Amém."
 function oracaoPresidencial(t) {
   const fins = [...t.matchAll(/\s(Por nosso Senhor|Por Cristo|Vós que viveis|Que vive|Ele que vive|Que viveis)\b/g)];
@@ -370,7 +467,7 @@ async function buscarLiturgiaAutomatica() {
     li.className = fonte === principal ? 'sutil' : 'status';
     li.textContent = fonte === principal ? `Leituras: ${NOME_FONTE[fonte]}`
       : `Leituras: ${NOME_FONTE[fonte]} (reserva — ${falha})`;
-    if (fonte === 'api') li.textContent += '. A API não traz a aclamação ao Evangelho: confira no roteiro.';
+    if (fonte === 'api') li.textContent += '. A API não traz a aclamação ao Evangelho: veja o aviso abaixo.';
     $('#litResumo .lit-lista')?.prepend(li);
   } catch (e) {
     $('#litResumo').innerHTML = `<span class="status erro">Não deu para buscar: ${esc(e.message)}. Dá para copiar e colar a página da Paulus, como antes.</span>`;
@@ -420,7 +517,9 @@ function renderLiturgiaReconhecida() {
       ${r.antifona ? '<li>✓ Antífona de entrada</li>' : ''}
       ${r.leituras.map(l => `<li>✓ ${esc(l.nome)}: ${esc(l.ref)}${l.breve ? ` <span class="sutil">(forma breve: ${esc(l.breve.ref)} — escolha na hora)</span>` : ''}</li>`).join('')}
       ${r.salmo ? `<li>✓ Salmo ${esc(r.salmo.ref.replace(/^Sl /, ''))} (refrão + ${r.salmo.estrofes.length} estrofes)</li>` : ''}
-      ${r.aclamacao ? '<li>✓ Aclamação ao Evangelho</li>' : ''}
+      ${r.aclamacao ? '<li>✓ Aclamação ao Evangelho</li>'
+        // (MAT-0025, Luciano) a API não traz a aclamação: o que fazer no roteiro
+        : r.fonte === 'api' ? '<li class="status">⚠ Aclamação ao Evangelho: a API não traz. No roteiro, escolha o canto de aclamação e escreva o versículo do dia no item (campo “Versículo do dia”), ou cole a página da Paulus aqui para trazer tudo.</li>' : ''}
       <li id="litOraStatus" class="sutil">Orações do dia: buscando…</li>
       <li><label class="check" title="Antífonas e orações que a paróquia já usou nesta celebração (📚 Textos da paróquia). O que não estiver guardado vem da internet.">
         <input type="checkbox" id="litBib" checked> 📚 Usar primeiro os textos guardados pela paróquia para este dia</label></li>
@@ -432,11 +531,28 @@ function renderLiturgiaReconhecida() {
         const existe = roteiroDaCelebracao(o), loc = localDe(o.localId);
         return `<label class="dist-item"><input type="checkbox" data-i="${i}" ${ehMissa(o.tipo) && !existe ? 'checked' : ''}>
           <span class="dist-quando">${o.hora}</span>${loc ? `<span class="card-ponto" style="background:${loc.cor}"></span>` : ''}
-          <span class="dist-txt">${esc(o.texto)}</span>${existe ? '<span class="dist-existe">já tem roteiro — marque para refazer</span>' : ''}</label>`;
+          <span class="dist-txt">${esc(o.texto)}</span>${existe ? '<span class="dist-existe">já tem roteiro — marque para refazer</span>' : ''}
+          <select class="lit-cel estreito" data-i="${i}" hidden title="Dia com memória facultativa: qual Missa esta celebração vai celebrar (orações, antífonas, cor e 💡 Dica)"></select></label>`;
       }).join('')
     : '<p class="sutil">Nenhuma celebração na Agenda neste dia: será criado um roteiro avulso.</p>';
   LitDia.ocs = ocs;
   $('#btnLitMontar').disabled = false;
+  preencherEscolhaCelebracao(d, ocs);
+}
+
+// (MAT-0027) Dia com memória facultativa: cada celebração marcada escolhe a sua Missa (a capela com a do dia, a matriz
+// com a da memória…). Começa na do dia; se a celebração já tem roteiro com uma escolha, começa nela.
+async function preencherEscolhaCelebracao(d, ocs) {
+  const iso = isoData(d), { lista } = await opcoesCelebracaoDoDia(d);
+  if (!lista.length || $('#litData').value !== iso) return;
+  const nome = c => c.principal ? 'Missa do dia' : 'Memória: ' + c.liturgia.split(/[,.;]/)[0].trim();   // curto; o nome inteiro no title
+  $$('#litCelebracoes select.lit-cel').forEach(sel => {
+    const rot = roteiroDaCelebracao(ocs[+sel.dataset.i]), antes = rot?.celebracaoApi?.id;
+    const k = Math.max(0, lista.findIndex(c => antes ? c.id === antes : c.principal));
+    sel.innerHTML = lista.map((c, i) => `<option value="${i}" title="${esc(c.liturgia)}" ${i === k ? 'selected' : ''}>${esc(nome(c))}</option>`).join('');
+    sel.style.maxWidth = '100%';
+    sel.hidden = false;
+  });
 }
 
 // Orações do dia da data escolhida (uma busca por data; a resposta fica guardada enquanto o programa está aberto)
@@ -450,6 +566,12 @@ function pedirOracoesDoDia(d) {
     el.className = '';
     el.textContent = '✓ Orações do dia (API Liturgia Diária, de Dancrf): ' + [o.coleta && 'Coleta', o.oferendas && 'sobre as Oferendas', o.depois && 'depois da Comunhão',
       o.antComunhao && 'Antífona da Comunhão'].filter(Boolean).join(', ');
+    // (MAT-0027) avisa já aqui que o dia tem memória facultativa (a escolha é feita ao montar)
+    opcoesCelebracaoDoDia(d).then(({ lista }) => {
+      const op = lista.filter(c => !c.principal);
+      if (op.length && $('#litOraStatus') === el && $('#litData').value === iso)
+        el.textContent += ` · Hoje também há: ${op.map(c => c.liturgia).join('; ')} — ${LitDia.ocs?.length ? 'escolha em cada celebração abaixo qual Missa celebrar.' : 'ao montar, você escolhe qual celebrar.'}`;
+    });
   }, e => {
     const el = $('#litOraStatus');
     if (!el || $('#litData').value !== iso) return;
@@ -466,35 +588,57 @@ async function montarRoteirosDaLiturgia() {
   const comOE2 = $('#litOE2').checked;
   let ora = null;
   try { ora = await pedirOracoesDoDia(d); } catch { /* sem as orações do dia: fica a Coleta padrão */ }
-  const marcadas = $$('#litCelebracoes input:checked').map(el => LitDia.ocs[+el.dataset.i]);
+  // (MAT-0027) dia com memória facultativa: cada celebração marcada traz a sua escolha (lista ao lado dela);
+  // roteiro avulso (sem celebração na Agenda): pergunta na janela
+  const { lista: opsCel, erro: erroCel } = await opcoesCelebracaoDoDia(d);
+  let avisoCel = erroCel ? 'não deu para ver se hoje há memória facultativa' : '';
+  const celDaLinha = i => {
+    if (!opsCel.length) return null;
+    const v = $(`#litCelebracoes select.lit-cel[data-i="${i}"]`)?.value;
+    return opsCel[+v] || opsCel.find(c => c.principal) || opsCel[0];
+  };
+  const oraDe = cel => cel && !cel.principal ? oracoesDaCelebracao(cel) : ora;
+  const comCel = (rot, cel) => { if (cel) gravarCelebracao(rot, cel); };
+  const usadas = new Set();
+  const marcadas = $$('#litCelebracoes input[type=checkbox]:checked').map(el => [LitDia.ocs[+el.dataset.i], celDaLinha(+el.dataset.i)]);
   // (1.9.20) 📚 os textos guardados pela paróquia para a celebração passam na frente dos da internet
   const usarBib = $('#litBib')?.checked !== false && typeof aplicarBiblioteca === 'function';
   let nBib = 0;
   const comBib = rot => { if (usarBib) try { nBib = Math.max(nBib, aplicarBiblioteca(rot, { substituir: true }).length); } catch (e) { console.warn('biblioteca', e); } };
   let primeiro = null, n = 0;
   if (!LitDia.ocs.length) {
-    const rot = novoRoteiro(`${DIAS_CURTOS[d.getDay()]} ${dataCurta(d)} — ${cap1(r.titulo)}`);
+    const { cel } = opsCel.length ? await celebracaoParaRoteiro(null, d) : { cel: null };
+    if (cel) usadas.add(cel);
+    const titRot = cel && !cel.principal ? cel.liturgia.replace(/[.,]\s*Memória Facultativa\s*$/i, '') : r.titulo;   // (MAT-0027)
+    const rot = novoRoteiro(`${DIAS_CURTOS[d.getDay()]} ${dataCurta(d)} — ${cap1(titRot)}`);
     rot.data = isoData(d);
-    rot.itens = itensDaLiturgia(r, domingo, comOE2, ora, d);
+    rot.itens = itensDaLiturgia(r, domingo, comOE2, oraDe(cel), d);
+    comCel(rot, cel);
     comBib(rot);
     marcarLiturgia(rot, r);
+    comCel(rot, cel);                                // a cor da celebração escolhida vence a da página
     S.roteiros.push(rot); await DB.salvar('roteiros', rot);
     primeiro = rot; n = 1;
   }
-  for (const o of marcadas) {
-    const itens = itensDaLiturgia(r, domingo, comOE2, ora, d);
+  for (const [o, cel] of marcadas) {
+    if (cel) usadas.add(cel);
+    const itens = itensDaLiturgia(r, domingo, comOE2, oraDe(cel), d);
     let rot = roteiroDaCelebracao(o);
     if (rot) { rot.itens = manterBoasVindas(rot.itens, itens); rot.atualizado = Date.now(); }   // (1.9.6) o vídeo de boas-vindas fica
     else rot = await criarRoteiroDaCelebracao(o, itens);
+    comCel(rot, cel);
     comBib(rot);
     marcarLiturgia(rot, r);
+    comCel(rot, cel);
     await DB.salvar('roteiros', rot);
     primeiro ||= rot; n++;
   }
+  const mems = [...usadas].filter(c => !c.principal);
   if (primeiro) { trocarRoteiro(primeiro); mostrarAba('roteiros'); }
   const ro = primeiro?.itens || [], itOE = ro.find(i => i.tipo === 'eucaristica'), itPref = ro.find(i => i.tipo === 'prefacio');
   const faltam = comOE2 ? [itPref?.prefId, itOE?.oeId].filter(id => id && !temTexto(id)).map(nomeEuc) : [];
-  toast(`${n} roteiro(s) montado(s) com a liturgia de ${dataCurta(d)}.` + (nBib ? ` 📚 ${nBib} texto(s) guardado(s) pela paróquia.` : '') + (faltam.length ? ` Cadastre no catálogo (✝) o texto de: ${faltam.join(' e ')}.` : ''));
+  toast(`${n} roteiro(s) montado(s) com a liturgia de ${dataCurta(d)}.` + (mems.length ? ` Com as orações de: ${mems.map(c => c.liturgia).join('; ')} (${[...usadas].some(c => c.principal) ? 'onde foi escolhida; as outras com as do dia' : 'em todas'}).` : '') +
+    (avisoCel ? ` (${avisoCel}.)` : '') + (nBib ? ` 📚 ${nBib} texto(s) guardado(s) pela paróquia.` : '') + (faltam.length ? ` Cadastre no catálogo (✝) o texto de: ${faltam.join(' e ')}.` : ''));
 }
 
 // Título em CAIXA ALTA (Paulus) vira "Só a primeira maiúscula"; o da API já vem escrito normalmente

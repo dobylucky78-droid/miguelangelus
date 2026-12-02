@@ -605,6 +605,7 @@ function desenhar() {  aplicarFundo();
   desenharAvisos();
   htmlAtual = slide && !slide.avisos ? htmlSlide(slide) : '';
   $('texto').innerHTML = htmlAtual;
+  if (slide?.rtl) $('texto').dir = 'rtl'; else $('texto').removeAttribute('dir');   // (MAT-0024) hebraico: da direita para a esquerda
   $('rodape').textContent = slide && !slide.avisos && cfg.rodape !== false ? (slide.rodape || '') : '';
   ajustar();
 }

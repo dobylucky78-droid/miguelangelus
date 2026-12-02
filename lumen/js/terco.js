@@ -332,8 +332,99 @@ async function semearOracoesTerco() {
 function textoOracao(titulo) {
   const o = Oracoes.lista.find(x => x.titulo === titulo);
   if (o) return o.texto;
-  const p = [...ORACOES_TERCO, ...ORACOES_PADRAO].find(x => x.titulo === titulo);
+  const p = [...ORACOES_TERCO, ...ORACOES_PADRAO, ...ORACOES_IDIOMAS].find(x => x.titulo === titulo);
   return p ? p.texto : '';
+}
+
+// ---------- Orações em outros idiomas (MAT-0024, Terço Missionário / das Nações) ----------
+// No catálogo de Orações, "Pai-Nosso (Latim)", "Ave-Maria (Latim)"… Qualquer idioma que a paróquia criar com esse nome
+// ("Pai-Nosso (Coreano)") entra sozinho na lista do terço. Formas tradicionais; confira com quem fala o idioma.
+// Ave-Maria em dois blocos (a 2ª parte vira a resposta do povo, como a em português); Pai-Nosso em dois slides.
+const CAT_IDIOMAS = 'Terço em outros idiomas';
+const ORACOES_IDIOMAS = [
+  ['Latim',
+    'Pater noster, qui es in caelis, sanctificetur nomen tuum. Adveniat regnum tuum. Fiat voluntas tua, sicut in caelo et in terra.\n\nPanem nostrum quotidianum da nobis hodie, et dimitte nobis debita nostra, sicut et nos dimittimus debitoribus nostris. Et ne nos inducas in tentationem, sed libera nos a malo. Amen.',
+    'Ave Maria, gratia plena, Dominus tecum. Benedicta tu in mulieribus, et benedictus fructus ventris tui, Iesus.\n\nSancta Maria, Mater Dei, ora pro nobis peccatoribus, nunc et in hora mortis nostrae. Amen.'],
+  ['Espanhol',
+    'Padre nuestro, que estás en el cielo, santificado sea tu Nombre; venga a nosotros tu reino; hágase tu voluntad en la tierra como en el cielo.\n\nDanos hoy nuestro pan de cada día; perdona nuestras ofensas, como también nosotros perdonamos a los que nos ofenden; no nos dejes caer en la tentación, y líbranos del mal. Amén.',
+    'Dios te salve, María, llena eres de gracia, el Señor es contigo. Bendita tú eres entre todas las mujeres, y bendito es el fruto de tu vientre, Jesús.\n\nSanta María, Madre de Dios, ruega por nosotros, pecadores, ahora y en la hora de nuestra muerte. Amén.'],
+  ['Inglês',
+    'Our Father, who art in heaven, hallowed be thy name; thy kingdom come; thy will be done on earth as it is in heaven.\n\nGive us this day our daily bread; and forgive us our trespasses, as we forgive those who trespass against us; and lead us not into temptation, but deliver us from evil. Amen.',
+    'Hail Mary, full of grace, the Lord is with thee. Blessed art thou amongst women, and blessed is the fruit of thy womb, Jesus.\n\nHoly Mary, Mother of God, pray for us sinners, now and at the hour of our death. Amen.'],
+  ['Italiano',
+    'Padre nostro, che sei nei cieli, sia santificato il tuo nome, venga il tuo regno, sia fatta la tua volontà, come in cielo così in terra.\n\nDacci oggi il nostro pane quotidiano, e rimetti a noi i nostri debiti come noi li rimettiamo ai nostri debitori, e non ci indurre in tentazione, ma liberaci dal male. Amen.',
+    'Ave, o Maria, piena di grazia, il Signore è con te. Tu sei benedetta fra le donne e benedetto è il frutto del tuo seno, Gesù.\n\nSanta Maria, Madre di Dio, prega per noi peccatori, adesso e nell\'ora della nostra morte. Amen.'],
+  ['Francês',
+    'Notre Père, qui es aux cieux, que ton nom soit sanctifié, que ton règne vienne, que ta volonté soit faite sur la terre comme au ciel.\n\nDonne-nous aujourd\'hui notre pain de ce jour. Pardonne-nous nos offenses, comme nous pardonnons aussi à ceux qui nous ont offensés. Et ne nous laisse pas entrer en tentation, mais délivre-nous du Mal. Amen.',
+    'Je vous salue, Marie, pleine de grâce, le Seigneur est avec vous. Vous êtes bénie entre toutes les femmes, et Jésus, le fruit de vos entrailles, est béni.\n\nSainte Marie, Mère de Dieu, priez pour nous, pauvres pécheurs, maintenant et à l\'heure de notre mort. Amen.'],
+  ['Alemão',
+    'Vater unser im Himmel, geheiligt werde dein Name. Dein Reich komme. Dein Wille geschehe, wie im Himmel, so auf Erden.\n\nUnser tägliches Brot gib uns heute. Und vergib uns unsere Schuld, wie auch wir vergeben unsern Schuldigern. Und führe uns nicht in Versuchung, sondern erlöse uns von dem Bösen. Amen.',
+    'Gegrüßet seist du, Maria, voll der Gnade, der Herr ist mit dir. Du bist gebenedeit unter den Frauen, und gebenedeit ist die Frucht deines Leibes, Jesus.\n\nHeilige Maria, Mutter Gottes, bitte für uns Sünder jetzt und in der Stunde unseres Todes. Amen.'],
+  ['Polonês',
+    'Ojcze nasz, któryś jest w niebie, święć się imię Twoje, przyjdź królestwo Twoje, bądź wola Twoja jako w niebie, tak i na ziemi.\n\nChleba naszego powszedniego daj nam dzisiaj. I odpuść nam nasze winy, jako i my odpuszczamy naszym winowajcom. I nie wódź nas na pokuszenie, ale nas zbaw ode złego. Amen.',
+    'Zdrowaś Maryjo, łaski pełna, Pan z Tobą. Błogosławionaś Ty między niewiastami i błogosławiony owoc żywota Twojego, Jezus.\n\nŚwięta Maryjo, Matko Boża, módl się za nami grzesznymi teraz i w godzinę śmierci naszej. Amen.'],
+  ['Esperanto',
+    'Patro nia, kiu estas en la ĉielo, sanktigata estu Via nomo. Venu Via regno, fariĝu Via volo, kiel en la ĉielo, tiel ankaŭ sur la tero.\n\nNian panon ĉiutagan donu al ni hodiaŭ. Kaj pardonu al ni niajn ŝuldojn, kiel ankaŭ ni pardonas al niaj ŝuldantoj. Kaj ne konduku nin en tenton, sed liberigu nin de la malbono. Amen.',
+    'Saluton, Maria, plena de graco, la Sinjoro estas kun vi. Benata vi estas inter la virinoj, kaj benata estas la frukto de via ventro, Jesuo.\n\nSankta Maria, Patrino de Dio, preĝu por ni pekuloj, nun kaj en la horo de nia morto. Amen.'],
+  ['Grego',
+    'Πάτερ ἡμῶν ὁ ἐν τοῖς οὐρανοῖς, ἁγιασθήτω τὸ ὄνομά σου· ἐλθέτω ἡ βασιλεία σου· γενηθήτω τὸ θέλημά σου, ὡς ἐν οὐρανῷ καὶ ἐπὶ τῆς γῆς.\n\nΤὸν ἄρτον ἡμῶν τὸν ἐπιούσιον δὸς ἡμῖν σήμερον· καὶ ἄφες ἡμῖν τὰ ὀφειλήματα ἡμῶν, ὡς καὶ ἡμεῖς ἀφίεμεν τοῖς ὀφειλέταις ἡμῶν· καὶ μὴ εἰσενέγκῃς ἡμᾶς εἰς πειρασμόν, ἀλλὰ ῥῦσαι ἡμᾶς ἀπὸ τοῦ πονηροῦ. Ἀμήν.',
+    'Χαῖρε, Μαρία, κεχαριτωμένη, ὁ Κύριος μετὰ σοῦ. Εὐλογημένη σὺ ἐν γυναιξί, καὶ εὐλογημένος ὁ καρπὸς τῆς κοιλίας σου, Ἰησοῦς.\n\nἉγία Μαρία, Μήτηρ τοῦ Θεοῦ, πρέσβευε ὑπὲρ ἡμῶν τῶν ἁμαρτωλῶν, νῦν καὶ ἐν τῇ ὥρᾳ τοῦ θανάτου ἡμῶν. Ἀμήν.'],
+  ['Hebraico',
+    'אבינו שבשמים, יתקדש שמך, תבוא מלכותך, ייעשה רצונך כבשמים כן בארץ.\n\nאת לחם חוקנו תן לנו היום, וסלח לנו על חטאינו כפי שסולחים גם אנחנו לחוטאים לנו, ואל תביאנו לידי ניסיון, כי אם חלצנו מן הרע. אמן.',
+    'שלום לך מרים, מלאת חסד, האדון עמך. ברוכה את בנשים, וברוך פרי בטנך ישוע.\n\nמרים הקדושה, אם האלוהים, התפללי בעדנו החוטאים, עתה ובשעת מותנו. אמן.'],
+  ['Japonês',
+    '天にまします我らの父よ、願わくは御名の尊まれんことを、御国の来たらんことを、御旨の天に行わるるごとく地にも行われんことを。\n\n我らの日用の糧を今日我らに与え給え。我らが人に赦すごとく、我らの罪を赦し給え。我らを試みに引き給わざれ、我らを悪より救い給え。アーメン。',
+    'めでたし聖寵充ち満てるマリア、主御身と共にまします。御身は女のうちにて祝せられ、御胎内の御子イエズスも祝せられ給う。\n\n天主の御母聖マリア、罪人なる我らのために、今も臨終の時も祈り給え。アーメン。'],
+].flatMap(([idioma, pn, am]) => [
+  { titulo: `Pai-Nosso (${idioma})`, categoria: CAT_IDIOMAS, texto: pn },
+  { titulo: `Ave-Maria (${idioma})`, categoria: CAT_IDIOMAS, texto: am }]);
+
+async function semearOracoesIdiomas() {
+  if (S.config.oracoesIdiomasSemeadas) return;
+  for (const o of ORACOES_IDIOMAS) {
+    if (Oracoes.lista.some(x => x.titulo === o.titulo)) continue;
+    const nova = { id: uid(), ...o, padrao: true };
+    await DB.salvar('oracoes', nova);
+    Oracoes.lista.push(nova);
+  }
+  S.config.oracoesIdiomasSemeadas = true;
+  salvarConfig();
+}
+const RX_IDIOMA = /^(Pai-Nosso|Ave-Maria)\s*\((.+)\)\s*$/;
+// idiomas que têm pelo menos o Pai-Nosso ou a Ave-Maria em Orações
+function idiomasDisponiveis() {
+  const s = new Set();
+  for (const o of Oracoes.lista) { const m = RX_IDIOMA.exec(o.titulo || ''); if (m) s.add(m[2].trim()); }
+  return [...s].sort((a, b) => a.localeCompare(b, 'pt-BR'));
+}
+const temOracao = t => Oracoes.lista.some(o => o.titulo === t);
+// hebraico, árabe… se escrevem da direita para a esquerda: o telão vira o texto
+const idiomaRtl = nome => /hebrai|arabe|aramaic|persa|farsi|urdu|iidiche|idiche/.test(semAcento(String(nome || '')).toLowerCase());
+const SO_PORTUGUES = '-';
+// idioma do mistério: o escolhido no item; sem escolha, o da sugestão da versão; '' = português
+function idiomaDoGrupo(it, v = versaoTerco(it)) {
+  if (!v?.idiomas || it?.parte !== 'misterio') return '';
+  const x = it.idioma ?? v.idiomasPadrao?.[(it.n || 1) - 1] ?? '';
+  return x === SO_PORTUGUES ? '' : String(x);
+}
+// k = 0: o Pai-Nosso; 1…total: as Ave-Marias. Modo (vale para o terço inteiro): só a 1ª, todas, só a última, ou marcar uma a uma
+function rezaNoIdioma(it, k, total) {
+  const modo = it.idiomaModo || 'primeira';
+  if (modo === 'marcar') return (Array.isArray(it.idiomaMarcas) ? it.idiomaMarcas : [0, 1]).includes(k);
+  if (k === 0) return it.idiomaPN !== false;
+  return modo === 'todas' || (modo === 'ultima' ? k === total : k === 1);
+}
+function marcarIdiomaTerco(it, k, sim) {
+  const m = new Set(Array.isArray(it.idiomaMarcas) ? it.idiomaMarcas : [0, 1]);
+  if (sim) m.add(k); else m.delete(k);
+  it.idiomaMarcas = [...m].sort((a, b) => a - b);
+}
+const MODOS_IDIOMA = [['primeira', 'só a 1ª Ave-Maria'], ['todas', 'todas as Ave-Marias'], ['ultima', 'só a última Ave-Maria'], ['marcar', 'marcar uma a uma']];
+function descricaoIdioma(it, f) {
+  const k = [...Array(f.porGrupo + 1).keys()].filter(x => rezaNoIdioma(it, x, f.porGrupo));
+  const pn = k.includes(0), am = k.filter(x => x > 0);
+  const ams = !am.length ? '' : am.length === f.porGrupo ? 'todas as Ave-Marias' : am.length === 1 ? `a ${am[0]}ª Ave-Maria` : `as Ave-Marias ${am.join(', ')}`;
+  return [pn ? 'Pai-Nosso' : '', ams].filter(Boolean).join(' e ') || 'nada (tudo em português)';
 }
 
 // ---------- Versões do terço (1.7.3) ----------
@@ -412,6 +503,12 @@ const TERCOS_PRONTOS = [
     final: 'Bendita seja a santa e imaculada Conceição da bem-aventurada Virgem Maria, Mãe de Deus.\n\nEm nome do Pai, e do Filho e do Espírito Santo.\n— Amém.',
     historia: 'Também chamada "Coroinha da Santíssima Virgem": doze Ave-Marias, como as doze estrelas da coroa da Mulher do Apocalipse (Ap 12,1), em três grupos que honram a excelência, o poder e a bondade de Maria. São Luís Maria Grignion de Montfort (1673–1716) a recomendava aos seus discípulos.',
     referencia: 'Ap 12,1; São Luís Maria Grignion de Montfort, "Tratado da Verdadeira Devoção à Santíssima Virgem".' },
+  // (MAT-0024, pedido do Luciano) o terço tradicional com um idioma em cada mistério; os idiomas são só a sugestão inicial:
+  // em cada mistério do roteiro se escolhe outro (ou só português), entre os que existem em Orações
+  { nome: 'Terço Missionário (das Nações)', rotulo: '', grupos: 5, contas: 10, pingente: 4, gloria: true, idiomas: true,
+    idiomasPadrao: ['Inglês', 'Espanhol', 'Italiano', 'Francês', 'Latim'],
+    historia: 'O Terço Missionário foi proposto pelo então Mons. Fulton Sheen em 1951, no seu programa de rádio, para rezar pelo mundo inteiro: cada dezena tem a cor de um continente — verde pela África, vermelho pelas Américas, branco pela Europa, azul pela Oceania e amarelo pela Ásia.\n\nEm muitas comunidades ele é rezado como "Terço das Nações": em cada mistério, o Pai-Nosso e uma ou mais Ave-Marias são rezados num idioma, lembrando os povos por quem se reza. É muito rezado em outubro, o Mês Missionário.',
+    referencia: 'Fulton J. Sheen, "World Mission Rosary" (1951); Pontifícias Obras Missionárias (POM); Mês Missionário, outubro.' },
 ];
 async function semearTercosProntos() {
   const feitos = Array.isArray(S.config.tercosProntos) ? S.config.tercosProntos : [];
@@ -477,7 +574,7 @@ function itensDoTerco(d = new Date(), versaoId = '') {
 }
 
 // Escolhas que valem para o terço inteiro: mudar num item muda nos outros itens do terço do roteiro
-const CAMPOS_TERCO_COMUNS = ['grupo', 'comBiblia', 'jaculatoria', 'ladainha', 'versao'];
+const CAMPOS_TERCO_COMUNS = ['grupo', 'comBiblia', 'jaculatoria', 'ladainha', 'versao', 'idiomaModo', 'idiomaPN'];
 function aoMudarTerco(it, campo) {
   if (!CAMPOS_TERCO_COMUNS.includes(campo) || !S.roteiro?.itens.includes(it)) return;
   // trocou a versão: os mistérios passam a ser os dela (ou os do dia, se ela não fixa)
@@ -497,6 +594,7 @@ function ajustarGruposTerco(it) {
   const ficam = itens.filter(x => x.tipo === 'terco' && x.parte === 'misterio');
   const tem = new Set(ficam.map(x => x.n));
   const base = { ...ficam[0] || it, ref: '' };
+  delete base.idioma; delete base.idiomaMarcas;                         // (MAT-0024) idioma é de cada mistério
   let pos = itens.indexOf(ficam[ficam.length - 1]) + 1;
   for (let k = 1; k <= n; k++) {
     if (tem.has(k)) { pos = itens.indexOf(ficam.find(x => x.n === k)) + 1; continue; }
@@ -517,23 +615,30 @@ function resumoTerco(it) {
   if (it.parte === 'final') return { rot: 'Terço', tit: v && preenchido(v.final) ? 'Encerramento' : `Encerramento · Salve-Rainha${it.ladainha ? ' e Ladainha' : ''}`, vazio: false };
   if (comDezenas(v)) return { rot: 'Terço', tit: `${nomeGrupo(v, it.n)}${tituloDezena(v, it.n) ? ' — ' + tituloDezena(v, it.n) : ''}`, vazio: false };
   const m = misterioDe(it);
-  return { rot: 'Terço', tit: `${it.n}º Mistério ${g.um}: ${m.nome}`, vazio: false };
+  const lg = idiomaDoGrupo(it, v);
+  return { rot: 'Terço', tit: `${it.n}º Mistério ${g.um}: ${m.nome}${lg ? ' · 🌐 ' + lg : ''}`, vazio: false };
 }
 
 // ---------- Slides ----------
 
 // Ave-Maria num slide só, a 2ª parte como resposta do povo; com as contas da dezena embaixo
-function slideAveMaria(k, total, rodape) {
+function slideAveMaria(k, total, rodape, idioma = '') {
   // (1.6.15) texto corrido em dois blocos (Ave Maria… Jesus. / — Santa Maria… Amém) e "largo": o telão usa a largura
   // toda da área e a letra cabe em ~6 linhas (antes as quebras curtas da oração davam 11 linhas de letra miúda)
+  // (MAT-0024) idioma: a "Ave-Maria (Latim)" das Orações; se não existir, a em português
+  const lg = idioma && temOracao(`Ave-Maria (${idioma})`) ? idioma : '';
   const corrido = p => p.replace(/\s*\n\s*/g, ' ').trim();
-  const partes = dividir(textoOracao('Ave-Maria')).map(corrido);
+  const partes = dividir(textoOracao(lg ? `Ave-Maria (${lg})` : 'Ave-Maria')).map(corrido);
   const resto = partes.slice(1).join(' ').replace(/^—\s*/, '');
   const texto = partes.length > 1 ? `${partes[0]}\n— ${resto}` : partes[0] || 'Ave Maria…';
-  return { texto, rodape: `${rodape} · Ave-Maria ${k}/${total}`, contas: { total, atual: k }, largo: true };
+  return { texto, rodape: `${rodape} · Ave-Maria ${k}/${total}${lg ? ' · ' + lg : ''}`, contas: { total, atual: k }, largo: true, ...(idiomaRtl(lg) ? { rtl: true } : {}) };
 }
 
 const slidesOracao = (titulo, rodape = titulo) => dividir(textoOracao(titulo)).map(t => ({ texto: t, rodape }));
+// (MAT-0024) Pai-Nosso no idioma do mistério (o das Orações); sem ele, em português
+const slidesPaiNosso = idioma => idioma && temOracao(`Pai-Nosso (${idioma})`)
+  ? slidesOracao(`Pai-Nosso (${idioma})`, `Pai-Nosso · ${idioma}`).map(s => idiomaRtl(idioma) ? { ...s, rtl: true } : s)
+  : slidesOracao('Pai-Nosso');
 const SINAL_DA_CRUZ = 'Em nome do Pai, e do Filho e do Espírito Santo.\n— Amém.';
 
 // (1.6.15) Diagramação do terço no telão: cada oração em texto corrido (as quebras curtas viram espaço; a resposta do
@@ -627,9 +732,10 @@ function slidesTerco(it) {
   }
   const med = v?.meditacoes?.[(it.n || 1) - 1];
   if (preenchido(med)) out.push(...marca(pronto(doTexto(med, titulo)), b));
-  out.push(...marca(pronto(v && preenchido(v.contaMaior) ? doTexto(v.contaMaior, `${titulo} · conta maior`) : slidesOracao('Pai-Nosso')), b, b));
+  const lg = idiomaDoGrupo(it, v), noIdioma = k => !!lg && rezaNoIdioma(it, k, f.porGrupo);   // (MAT-0024)
+  out.push(...marca(pronto(v && preenchido(v.contaMaior) ? doTexto(v.contaMaior, `${titulo} · conta maior`) : slidesPaiNosso(noIdioma(0) ? lg : '')), b, b));
   for (let k = 1; k <= f.porGrupo; k++) {
-    const s = v && preenchido(v.contasMenores) ? slideContaMenor(v.contasMenores, k, f.porGrupo, titulo) : slideAveMaria(k, f.porGrupo, titulo);
+    const s = v && preenchido(v.contasMenores) ? slideContaMenor(v.contasMenores, k, f.porGrupo, titulo) : slideAveMaria(k, f.porGrupo, titulo, noIdioma(k) ? lg : '');
     out.push({ ...s, terco: { feitas: b + k, atual: b + k, grupos: f.grupos, porGrupo: f.porGrupo, pingente: f.pingente } });
   }
   const depois = [...(!v || v.gloria ? slidesOracao('Glória ao Pai') : []), ...(v && preenchido(v.depois) ? doTexto(v.depois, titulo) : []), ...fim()];
@@ -668,12 +774,35 @@ function htmlCabTerco(it) {
       ${!dezenas && it.grupo !== dia ? `<span class="sutil pequeno">(o do dia: ${MISTERIOS[dia].nome})</span>` : ''}
       ${v && !v.gloria ? '' : `<label class="check" title="Oração depois do Glória, em cada mistério (cadastre outras em Orações)">Depois do Glória <select data-campo="jaculatoria" class="estreito">${jac}</select></label>`}
       ${linha2}</div>
-    ${it.comBiblia && !S.biblia ? '<p class="sutil pequeno" style="margin:0">Sem Bíblia no programa: o trecho não entra.</p>' : ''}
+    ${v?.idiomas ? htmlIdiomasTerco(it, v) : ''}
+    ${it.comBiblia && !S.biblia ?'<p class="sutil pequeno" style="margin:0">Sem Bíblia no programa: o trecho não entra.</p>' : ''}
     ${htmlHistoriaTerco(v)}
     <p class="sutil pequeno" style="margin:0">Cada <b>Próximo</b> avança uma Ave-Maria; o telão mostra a dezena com a conta da vez acesa. As escolhas acima valem para o terço inteiro.</p>
     <div class="cab-linha"><label class="check" title="No telão, durante o terço: Nossa Senhora no canto de baixo à esquerda e o terço que vai se preenchendo à direita (este computador)"><input type="checkbox" data-tercocantos ${S.config.tercoCantos !== false ? 'checked' : ''}> Imagens nos cantos (Nossa Senhora e o terço que se preenche)</label>
       <button type="button" data-tercoimg title="Uma imagem sua de Nossa Senhora para o canto de baixo à esquerda (PNG ou JPG, de preferência com fundo transparente)">🖼 ${S.config.tercoImagem ? 'Trocar' : 'Escolher'} a imagem de Nossa Senhora…</button>
       ${S.config.tercoImagem ? '<button type="button" data-tercoimg-padrao title="Volta para o desenho que vem com o programa">Usar a padrão</button>' : ''}</div>`;
+}
+
+// (MAT-0024) 🌐 Terço com idiomas: no mistério, o idioma dele; em qualquer item, o que se reza no idioma (vale para o terço todo)
+function htmlIdiomasTerco(it, v) {
+  const f = formaTerco(v), modo = it.idiomaModo || 'primeira', langs = idiomasDisponiveis();
+  const selModo = `<label class="check" title="O que se reza no idioma em cada mistério (vale para o terço inteiro)">No idioma:
+      <select data-campo="idiomaModo" class="estreito">${MODOS_IDIOMA.map(([k, t]) => `<option value="${k}" ${k === modo ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    ${modo === 'marcar' ? '' : `<label class="check"><input type="checkbox" data-campo="idiomaPN" ${it.idiomaPN !== false ? 'checked' : ''}> e o Pai-Nosso</label>`}`;
+  const dica = `<p class="sutil pequeno" style="margin:0">Glória, oração de Fátima, anúncio dos mistérios, abertura e encerramento ficam em português.
+    Para outro idioma, crie em 🙏 Orações a "Pai-Nosso (Coreano)" e a "Ave-Maria (Coreano)" — ele aparece aqui.</p>`;
+  if (it.parte !== 'misterio') return `<div class="cab-linha">🌐 ${selModo}<span class="sutil pequeno">O idioma de cada mistério se escolhe no próprio mistério.</span></div>${dica}`;
+  const atual = idiomaDoGrupo(it, v);
+  const lista = atual && !langs.includes(atual) ? [...langs, atual] : langs;
+  const opts = `<option value="${SO_PORTUGUES}" ${atual ? '' : 'selected'}>Só português</option>` +
+    lista.map(l => `<option value="${esc(l)}" ${l === atual ? 'selected' : ''}>${esc(l)}${langs.includes(l) ? '' : ' (sem as orações)'}</option>`).join('');
+  const marcas = modo === 'marcar' && atual
+    ? `<div class="cab-linha"><span class="pequeno">Em ${esc(atual)}:</span>` + [...Array(f.porGrupo + 1).keys()].map(k =>
+        `<label class="check" title="${k ? k + 'ª Ave-Maria' : 'Pai-Nosso'}"><input type="checkbox" data-campo="idiomaMarca" data-n="${k}" ${rezaNoIdioma(it, k, f.porGrupo) ? 'checked' : ''}> ${k ? k + 'ª AM' : 'Pai-Nosso'}</label>`).join('') + '</div>'
+    : '';
+  return `<div class="cab-linha">🌐 <label class="check" title="Idioma deste mistério (os que existem em Orações)">Idioma deste mistério
+      <select data-campo="idioma" class="estreito">${opts}</select></label> ${selModo}</div>${marcas}
+    ${atual ? `<p class="sutil pequeno" style="margin:0">Em ${esc(atual)}: ${descricaoIdioma(it, f)}.</p>` : ''}${dica}`;
 }
 
 // (1.9.26, pedido do usuário) 📖 História deste terço: de onde veio, e onde pesquisar mais (versão com o campo "historia")
@@ -701,7 +830,8 @@ function textoTercoParaPapel(it) {
   const med = v.meditacoes?.[(it.n || 1) - 1];
   return [comDezenas(v) ? `${nomeGrupo(v, it.n)}${tituloDezena(v, it.n) ? ' — ' + tituloDezena(v, it.n) : ''}` : `${m.nome} (${m.ref})`, preenchido(med) ? med.trim() : '',
     `${preenchido(v.contaMaior) ? primeira(v.contaMaior) : 'Pai-Nosso'} · ${formaTerco(v).porGrupo}× ${preenchido(v.contasMenores) ? primeira(v.contasMenores).replace(/\(\s*\d+\s*x\s*\)/i, '').trim() : 'Ave-Maria'}` +
-      `${v.gloria ? ' · Glória' + (jac ? ' · ' + jac.titulo : '') : ''}${preenchido(v.depois) ? ' · ' + primeira(v.depois) : ''}`].filter(Boolean).join('\n');
+      `${v.gloria ? ' · Glória' + (jac ? ' · ' + jac.titulo : '') : ''}${preenchido(v.depois) ? ' · ' + primeira(v.depois) : ''}`,
+    idiomaDoGrupo(it, v) ? `🌐 Em ${idiomaDoGrupo(it, v)}: ${descricaoIdioma(it, formaTerco(v))}` : ''].filter(Boolean).join('\n');
 }
 
 function adicionarTercoAoRoteiro() {

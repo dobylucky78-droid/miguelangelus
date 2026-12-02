@@ -132,8 +132,14 @@ function aplicarBiblioteca(r, opc = {}) {
 // O que faltar, pela API da Liturgia do dia (liturgiadia.js), no mesmo formato
 async function textosDaApi(r) {
   const lit = litCompleta(r);
-  const o = await buscarOracoesDoDia(lit.data);
+  // (MAT-0027) dia com memória facultativa: a celebração já gravada no roteiro, a da 💡 Dica, ou pergunta
+  const { cel, aviso } = await celebracaoParaRoteiro(r, lit.data), antes = r.celebracaoApi?.id || '';
+  if (cel) gravarCelebracao(r, cel);
+  const trocou = !!cel && cel.id !== antes && !(cel.principal && !antes);   // escolheu outra celebração do que o roteiro tinha
+  const o = cel && !cel.principal ? oracoesDaCelebracao(cel) : await buscarOracoesDoDia(lit.data);
   const f = {};
+  Object.defineProperty(f, 'aviso', { value: cel ? `Orações de: ${cel.liturgia}.` : aviso ? `(${aviso}.)` : '', enumerable: false });
+  Object.defineProperty(f, 'trocou', { value: trocou ? cel.liturgia : '', enumerable: false });
   if (o.antEntrada) { const it = itemAntifona('Antífona de Entrada', o.antEntrada); f.antEntrada = { titulo: it.titulo, texto: it.texto }; }
   if (o.coleta) f.coleta = { titulo: 'Oração do Dia (Coleta)', texto: oracaoPresidencial(o.coleta) };
   if (o.oferendas) f.oferendas = { titulo: 'Oração sobre as Oferendas', texto: oracaoPresidencial(o.oferendas) };
@@ -196,7 +202,14 @@ async function acaoBiblioteca(acao, botao) {
   }
   if (acao === 'api') {
     botao.disabled = true; st('Buscando…');
-    try { depois(porTextosNoRoteiro(r, await textosDaApi(r))); }
+    try {
+      const f = await textosDaApi(r);
+      salvarRoteiro();                                   // (MAT-0027) a escolha da celebração fica no roteiro mesmo sem texto novo
+      // trocou a celebração (ex.: o roteiro tinha as do dia de semana e agora é a memória): pergunta se troca as que já estão
+      const substituir = !!f.trocou && confirm(`Trocar também as orações e antífonas que o roteiro já tem pelas de:\n${f.trocou}?\n\n(Cancelar = só pôr as que faltam)`);
+      depois(porTextosNoRoteiro(r, f, { substituir }));
+      if (f.aviso) { const el = $('#bibStatus'); if (el) el.textContent += ' ' + f.aviso; }
+    }
     catch (e) { st('Não deu para buscar: ' + e.message); }
     finally { botao.disabled = false; }
     return;

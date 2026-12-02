@@ -25,7 +25,7 @@
     </div>
     <div class="splash-info">
       <div class="splash-gratis"><b>Gratuito · uso livre</b></div>
-      <div data-versao>Versão 1.9.28</div>
+      <div data-versao>Versão 1.9.29</div>
       <div>© 2026</div>
       <div><b>PASCOM</b></div>
       <div><b>São José Operário Ilha</b></div>
@@ -126,7 +126,7 @@ if (SECRETARIA) {
         <hr>
         <button data-menu="folhetoOnline">🌐 Baixar folheto da Arquidiocese…</button>
         <button data-menu="liturgiaDia">📖 Liturgia diária automática (Paulus)…</button>
-        <button data-menu="partiturasFolheto">🎼 Partituras do folheto (PDF do domingo)…</button>
+        <button data-menu="partiturasFolheto">🎼 Ligar partituras do folheto aos cantos (PDF do domingo)…</button>
         <hr>
         <button data-menu="celular">📱 Controle pelo celular…</button>
         <hr>
@@ -242,7 +242,6 @@ if (SECRETARIA) {
       </div>
       <button id="btnFolhetoOnline" class="euc-atalho" title="Baixar o folheto &quot;A Missa&quot; (versão Celular) direto do site da Arquidiocese e montar os roteiros">🌐 Baixar folheto da Arquidiocese</button>
       <button id="btnLiturgiaDia" class="euc-atalho" title="Monta os roteiros do dia com as leituras da Liturgia Diária (Paulus ou API) — Missas sem folheto: dias de semana e solenidades">📖 Liturgia do dia (Missas sem folheto)</button>
-      <button id="btnPartFolheto" class="euc-atalho" title="Lê o PDF de partituras do domingo inteiro (ex.: Folheto Povo de Deus, São Paulo), separa as músicas e liga cada uma ao canto do roteiro aberto, para os músicos verem no celular">🎼 Partituras do folheto</button>
       <input type="file" id="arqFolheto" accept=".pdf,.docx,.txt,.doc" hidden>
 
       <div class="separador">Roteiro aberto</div>
@@ -272,6 +271,7 @@ if (SECRETARIA) {
         <button id="btnLetrasRoteiro" hidden title="Roteiro importado antes da versão 1.6.14: põe as letras P. (padre) e T. (todos) nas falas, como nos folhetos importados agora">🅿 Pôr P./T.</button>
         <button id="btnConferirTextos" title="Procura palavras partidas com hífen no fim da linha do folheto (mor-te) e junta as que você marcar. Ênclise (amá-lo), mesóclise (dar-se-á) e palavras compostas ficam como estão.">🔎 Conferir textos</button>
         <button id="btnTextosParoquia" title="Antífonas e orações do dia guardadas pela paróquia para esta celebração (só nos computadores dela)">📚 Textos da paróquia</button>
+        <button id="btnPartFolheto" title="(MAT-0028) Lê o PDF de partituras do domingo inteiro (ex.: Folheto Povo de Deus, São Paulo), separa as músicas e liga cada uma ao canto DESTE roteiro, para os músicos verem no celular. Não cria roteiro.">🎼 Ligar partituras aos cantos…</button>
         <button id="btnDuplicarRoteiro" title="Duplicar este roteiro">⎘ Duplicar</button>
         <button id="btnExcluirRoteiro" class="perigo" title="Excluir este roteiro">✕ Excluir</button>
       </div>
@@ -291,6 +291,7 @@ if (SECRETARIA) {
         <button id="btnImportarTxt" title="Importar letras de arquivos .txt (um canto por arquivo)">Importar .txt</button>
       </div>
       <button id="btnFolhetosLote" title="Selecione vários folhetos (PDF, .docx ou .txt): guarda os cantos e as orações eucarísticas (não cria roteiros)">📄 Ler folhetos antigos (cantos e orações)…</button>
+      <button id="btnPartFolhetoCantos" title="(MAT-0028) Atalho: lê o PDF de partituras do domingo e liga cada música ao canto do roteiro aberto (o mesmo botão que fica no Roteiro aberto)">🎼 Ligar partituras do folheto aos cantos do roteiro aberto…</button>
       <div class="linha">
         <button id="btnImportarCantos" title="Trazer cantos (com cifras e favoritos) de um arquivo .json exportado por outro MiguelAngelus">⤓ Importar cantos…</button>
         <button id="btnExportarFav" title="Salvar os favoritos e os cantos com cifra num arquivo .json (para outro computador ou paróquia)">⤒ Exportar favoritos</button>

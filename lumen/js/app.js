@@ -779,7 +779,18 @@ function gerarSlidesBase(item) {
       const c = S.cantos.find(c => c.id === item.cantoId);
       const fala = t => dividir(t || '').map(x => ({ texto: x, rodape: item.momento || '' }));
       // Ato Penitencial cantado: o convite e a absolvição do padre continuam em volta do canto
-      if (c) return [...fala(item.textoAntes), ...comRefrao(c.refrao, c.letra, c.titulo, c.comecaPor === 'estrofe'), ...fala(item.textoDepois)];
+      // (MAT-0022) cantado como 3ª fórmula sem a absolvição no texto: ela entra no fim, como nas três fórmulas
+      const depois = (item.textoDepois || '').trim() || (item.terceira && ehAtoPenitencialCantado(item) ? Ordinario.original('ato-penitencial')?.slides.at(-1) || '' : '');
+      // (MAT-0025, Luciano) Aclamação com canto e versículo do dia: Aleluia cantado → versículo → Aleluia
+      // (o refrão do canto; sem refrão marcado, o 1º bloco da letra). Desmarcando "no meio do canto", fica o canto inteiro.
+      const verso = c && ehAclamacao(item) && item.versoNoCanto !== false ? (item.textoRezado || '').trim() : '';
+      if (verso) {
+        const aleluia = (c.refrao || '').trim() ? [{ texto: c.refrao.trim(), rodape: c.titulo, refrao: true }]
+          : dividir(c.letra).slice(0, 1).map(t => ({ texto: t, rodape: c.titulo }));
+        return [...fala(item.textoAntes), ...aleluia, ...dividir(verso).map(t => ({ texto: t, rodape: item.momento })),
+          ...aleluia.map(s => ({ ...s })), ...fala(depois)];
+      }
+      if (c) return [...fala(item.textoAntes), ...comRefrao(c.refrao, c.letra, c.titulo, c.comecaPor === 'estrofe'), ...fala(depois)];
       // sem canto escolhido: o texto rezado do folheto (ex.: Santo tirado da Oração Eucarística);
       // a aclamação do folheto tem refrão ("Aleluia…") antes e depois do versículo
       if (item.refraoRezado) return comRefrao(item.refraoRezado, item.textoRezado, item.momento || '');
@@ -1613,6 +1624,16 @@ function htmlTextoRezado(it) {
     ${it.refraoRezado ? `<label class="campo">Refrão (antes e depois)<textarea data-campo="refraoRezado" rows="2">${esc(it.refraoRezado)}</textarea></label>` : ''}
     <label class="campo">Texto (linha em branco = outro slide)<textarea data-campo="textoRezado" rows="6">${esc(it.textoRezado || '')}</textarea></label></details>`;
 }
+// (MAT-0025, Luciano) Aclamação ao Evangelho: o campo "Versículo do dia" fica sempre à vista (também no roteiro montado
+// pela API, que não traz a aclamação, e com um canto escolhido). O versículo é o textoRezado; o refrão rezado, o refraoRezado.
+const ehAclamacao = it => it?.tipo === 'canto' && it.momento === 'Aclamação ao Evangelho';
+function htmlVersiculoAclamacao(it, c) {
+  return `<div class="rezado-ed aclamacao-ed">
+    ${!c ? `<label class="campo">Refrão rezado (antes e depois do versículo; vazio = só o versículo)<textarea data-campo="refraoRezado" rows="2" placeholder="Ex.: Aleluia, aleluia, aleluia.">${esc(it.refraoRezado || '')}</textarea></label>` : ''}
+    <label class="campo">Versículo do dia <span class="sutil">(do Lecionário ou da Paulus; linha em branco = outro slide)</span><textarea data-campo="textoRezado" rows="3" placeholder="Escreva ou cole aqui o versículo da aclamação do dia">${esc(it.textoRezado || '')}</textarea></label>
+    ${c ? `<label class="check" title="Aleluia cantado (o refrão do canto) → versículo do dia → Aleluia. Desmarcado: o canto inteiro, sem o versículo."><input type="checkbox" data-campo="versoNoCanto" ${it.versoNoCanto !== false ? 'checked' : ''}> Versículo do dia no meio do canto</label>` : ''}
+  </div>`;
+}
 
 function opcoesCantos(momento, sel, soFav = false, rezado = false, termo = '') {
   if (String(termo).trim()) return opcoesCantosBusca(momento, sel, soFav, rezado, termo);
@@ -1665,20 +1686,32 @@ function opcoesFormula(parte, sel, rotuloVazio) {
       if (grupo) h += `<optgroup label="${esc(grupo)}${f.tempo && tempo && f.tempo.test(tempo) ? ' (deste tempo)' : ''}">`;
     }
     const pag = f.pag && typeof missalDe === 'function' ? missalDe(f.pag).pag : '';
-    const semTexto = f.proprio && !Ordinario.textoProprio(parte, f.id);
+    const semTexto = f.proprio && !f.livre && !Ordinario.textoProprio(parte, f.id);
     h += `<option value="${esc(f.id)}" ${f.id === (sel || '') ? 'selected' : ''}>${esc(!f.id && rotuloVazio ? rotuloVazio : f.nome)}${pag ? ' · p. ' + esc(pag) : ''}${semTexto ? ' (sem texto)' : ''}</option>`;
   }
   return h + (grupo ? '</optgroup>' : '');
 }
 // (1.9.23) Ato Penitencial na 3ª fórmula: o "Senhor, tende piedade" já foi dito nas invocações, então o item do Kyrie
 // logo depois fica sem slides e o Próximo/Anterior passa direto por ele
-function kyrieJaDito(it) {
-  if (!ehKyrie(it) || (it.tipo === 'canto' && it.cantoId)) return false;     // com música escolhida, canta-se
+// (MAT-0022, Luciano 02/12/2026) rubrica 7: em qualquer 3ª fórmula o Kyrie seguinte pula, mesmo com música escolhida
+// (antes, com música, cantava-se); "Manter o Kyrie" no item desliga. O Ato Penitencial cantado (item de canto do momento
+// Ato Penitencial, sem ser o Kyrie) também pode ser a 3ª fórmula: o canto são as invocações.
+const ehAtoPenitencialCantado = x => x?.tipo === 'canto' && x.momento === 'Ato Penitencial' && !x.kyrie;
+function atoNaTerceira(x) {
+  if (x?.tipo === 'ordinario') return x.parte === 'ato-penitencial' && !!Ordinario.formulaDe('ato-penitencial', x.formula || '')?.kyrie;
+  return ehAtoPenitencialCantado(x) && !!x.terceira;
+}
+function kyrieNaTerceira(it) {
+  if (!ehKyrie(it)) return false;
   const itens = S.roteiro?.itens || [], i = itens.indexOf(it);
   if (i < 0) return false;
-  const ant = itens.slice(0, i).reverse().find(x => x.tipo === 'ordinario');
-  return ant?.parte === 'ato-penitencial' && !!Ordinario.formulaDe('ato-penitencial', ant.formula || '')?.kyrie;
+  const ant = itens.slice(0, i).reverse().find(x => x.tipo === 'ordinario' || ehAtoPenitencialCantado(x));
+  return atoNaTerceira(ant);
 }
+const kyrieJaDito = it => !it?.manterKyrie && kyrieNaTerceira(it);
+// aviso no cabeçalho do item do Kyrie quando o Ato Penitencial é a 3ª fórmula
+const avisoKyrie = it => kyrieNaTerceira(it) ? `<div class="cab-linha"><span class="sutil pequeno">${it.manterKyrie ? '⚠ O Ato Penitencial está na 3ª fórmula, que já tem o "Senhor, tende piedade" (rubrica 7). Este Kyrie foi mantido.' : '⏭ O Kyrie já foi dito/cantado nas invocações da 3ª fórmula (rubrica 7): este item é pulado.'}</span>
+  <label class="check" title="Para quem precisar cantar o Kyrie mesmo depois da 3ª fórmula"><input type="checkbox" data-campo="manterKyrie" ${it.manterKyrie ? 'checked' : ''}> Manter o Kyrie</label></div>` : '';
 // (1.9.20) Mistério da Fé dentro da Oração Eucarística: troca a aclamação que veio no texto (do folheto ou colada) pela
 // fórmula escolhida; se o texto trouxer as três, fica só a escolhida. A resposta do povo vai até a próxima fala do padre.
 // (1.9.20, pedido do usuário) Creio: Niceno-Constantinopolitano ou Símbolo dos Apóstolos, no próprio item.
@@ -1758,7 +1791,9 @@ function renderCabecalho() {
              ${c || !temTextoRezado(it) ? `<button data-cmd="editarCanto" ${c ? '' : 'disabled'}>Editar</button>`
                : `<button data-cmd="editarRezado" title="Corrigir o texto rezado (vem do folheto; vale só para este roteiro)">Editar</button>`}
              <button data-cmd="novoCanto">Novo canto</button></div>
-           ${!c && temTextoRezado(it) ? htmlTextoRezado(it) : ''}
+           ${ehAtoPenitencialCantado(it) ? `<div class="cab-linha"><label class="check" title="Rubrica 6 do Missal (p. 435–436): invocações cantadas, ou outras semelhantes. O Kyrie logo depois é pulado."><input type="checkbox" data-campo="terceira" ${it.terceira ? 'checked' : ''}> 3ª fórmula (o canto são as invocações; o Kyrie seguinte pula)</label></div>` : ''}
+           ${avisoKyrie(it)}
+           ${ehAclamacao(it) ? htmlVersiculoAclamacao(it, c) : !c && temTextoRezado(it) ? htmlTextoRezado(it) : ''}
            ${htmlEscolhaCifra(it, c)}`
         : `<div class="cab-linha"><span class="tag t-canto">${esc(c?.momento || 'Canto')}</span>
              <h2>${esc(c?.titulo || '')}</h2><span class="sutil">${esc(c?.autor || '')}</span>
@@ -1835,7 +1870,7 @@ function renderCabecalho() {
         : CREIOS.some(([id]) => id === it.parte) ? selCreio('parte', it.parte) : '';
       const aviso = p?.falta ? `<div class="cab-linha"><span class="sutil pequeno">⚠ O MiguelAngelus não traz o texto desta fórmula. Clique em <b>✎ Editar texto</b> e copie do Missal uma vez: fica guardado só nos computadores da paróquia. ${it.parte === 'ato-penitencial' ? 'Dá para trazer todas as fórmulas de uma vez de um arquivo .txt (📄 dentro do ✎ Editar texto). ' : ''}Até lá, o telão mostra ${it.parte === 'saudacao' ? 'só o sinal da cruz' : it.parte === 'ato-penitencial' ? 'o Confesso (1ª fórmula)' : 'a bênção simples'}.</span></div>` : '';
       h = noRoteiro
-        ? `<div class="cab-linha"><span class="tag t-ordinario">Missa</span><select data-campo="parte">${opcoesOrdinario(it.parte)}</select>${selF}${btnEd}</div>${aviso}`
+        ? `<div class="cab-linha"><span class="tag t-ordinario">Missa</span><select data-campo="parte">${opcoesOrdinario(it.parte)}</select>${selF}${btnEd}</div>${aviso}${avisoKyrie(it)}`
         : `<div class="cab-linha"><span class="tag t-ordinario">Missa</span><h2>${esc(p?.titulo)}</h2>${selF}<span class="espaco"></span>${btnEd}${btnAdd}</div>${aviso}`;
       break;
     }
@@ -1958,7 +1993,8 @@ function resumoItem(it) {
       const o = !c && it.oracaoId && oracaoDe(it);
       if (kyrieJaDito(it)) return { rot: it.momento, tit: 'Senhor, tende piedade · já no Ato Penitencial (pula)', vazio: false };
       if (it.kyrie && !c) return { rot: it.momento, tit: 'Senhor, tende piedade (rezado)', vazio: false };
-      return { rot: it.momento || 'Canto', tit: c ? c.titulo : o ? `${o.titulo} (rezada)` : it.textoRezado ? `${it.sequencia || it.momento || 'Canto'} (rezado)` : 'escolher canto…', vazio: !c && !o && !it.textoRezado };
+      const t3 = it.terceira && ehAtoPenitencialCantado(it) ? ' · 3ª fórmula' : '';
+      return { rot: it.momento || 'Canto', tit: (c ? c.titulo : o ? `${o.titulo} (rezada)` : it.textoRezado ? `${it.sequencia || it.momento || 'Canto'} (rezado)` : 'escolher canto…') + t3, vazio: !c && !o && !it.textoRezado };
     }
     case 'leitura': return { rot: it.titulo || 'Leitura', tit: it.ref || 'informar referência…', vazio: !it.ref };
     case 'salmo': {
@@ -2362,10 +2398,16 @@ function aposMudarCantos() {
   if (S.atual) { atualizarSlides(); renderCabecalho(); }
 }
 
+// (MAT-0023) Só cai para windows-1252 quando o arquivo NÃO é UTF-8 válido — antes bastava um '�'
+// legítimo guardado num texto para o arquivo inteiro ser relido errado (acentos trocados).
 async function lerTexto(arquivo) {
   const buf = await arquivo.arrayBuffer();
-  const utf8 = new TextDecoder('utf-8').decode(buf);
-  return utf8.includes('�') ? new TextDecoder('windows-1252').decode(buf) : utf8;
+  try { return new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+  catch { return new TextDecoder('windows-1252').decode(buf); }
+}
+// (MAT-0023) .json do programa (backup, textos ✝) é sempre gravado em UTF-8: lê sempre assim.
+async function lerJson(arquivo) {
+  return JSON.parse(new TextDecoder('utf-8').decode(await arquivo.arrayBuffer()));
 }
 
 async function importarTxt(arquivos) {
@@ -3175,7 +3217,7 @@ function exportarBackup() {
 
 async function importarBackup(arquivo) {
   try {
-    const d = JSON.parse(await lerTexto(arquivo));
+    const d = await lerJson(arquivo);
     if (d.tipo === 'eucaristia') return importarTextosEuc(d);     // (1.8.10) arquivo arrastado do ✝ Exportar textos
     if (d.app !== 'lumen') throw new Error('Este arquivo não é um backup do MiguelAngelus.');
     const nc = (d.cantos || []).length, nr = (d.roteiros || []).length, no = (d.oracoes || []).length;
@@ -3304,6 +3346,11 @@ function ligarEventos() {
     }
     if (campo === 'creio' && !e.target.value) { delete it.creio; if (S.atual.rIdx >= 0) { salvarRoteiro(); renderRoteiroLista(); } atualizarSlides(); return renderCabecalho(); }
     if (campo === 'mf' && !e.target.value) { delete it.mf; if (S.atual.rIdx >= 0) { salvarRoteiro(); renderRoteiroLista(); } atualizarSlides(); return renderCabecalho(); }
+    if (campo === 'idiomaMarca' && it.tipo === 'terco') {          // (MAT-0024) terço com idiomas: marcar uma a uma
+      marcarIdiomaTerco(it, +e.target.dataset.n, e.target.checked);
+      if (S.atual.rIdx >= 0) { salvarRoteiro(); renderRoteiroLista(); }
+      atualizarSlides(); return renderCabecalho();
+    }
     it[campo] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
     if (campo === 'cantoId' || campo === 'momento') { BuscaCanto.item = null; BuscaCanto.termo = ''; }      // escolheu: a busca limpa
     if (it.tipo === 'terco') aoMudarTerco(it, campo);
@@ -3317,7 +3364,7 @@ function ligarEventos() {
     // (1.9.6) 💝 Campanhas: ao desligar "todas as abertas", ficam marcadas as que estavam aparecendo
     if (it.tipo === 'campanhas' && campo === 'todasAtivas' && !it.todasAtivas) it.campanhaIds = Camp.lista.filter(campanhaNoTelao).map(c => c.id);
     if (S.atual.rIdx >= 0) { salvarRoteiro(); renderRoteiroLista(); }
-    if (it.tipo === 'terco' && e.target.type === 'checkbox') { atualizarSlides(); return renderCabecalho(); }
+    if ((it.tipo === 'terco' && e.target.type === 'checkbox') || campo === 'terceira' || campo === 'manterKyrie' || campo === 'versoNoCanto') { atualizarSlides(); return renderCabecalho(); }
     atualizarSlides();
     if (e.target.tagName === 'SELECT' || (ehShow(it) && ['repetir', 'todasAtivas'].includes(campo))) renderCabecalho();   // (1.9) a nota 🔁 do grupo muda
     else if (campo === 'ref') atualizarStatusRef();
@@ -3340,7 +3387,7 @@ function ligarEventos() {
     if (cmd === 'intencoesSec') return trazerIntencoesSecretaria(it);
     if (cmd === 'editarRezado') {
       const d = $('#itemCab details.rezado-ed');
-      if (!d) return;
+      if (!d) return $('#itemCab textarea[data-campo=textoRezado]')?.focus();     // (MAT-0025) aclamação: campo já à vista
       d.open = !d.open; RezadoAberto = d.open ? it.id : null;
       if (d.open) d.querySelector('textarea[data-campo=textoRezado]')?.focus();
       return;
@@ -3798,6 +3845,7 @@ async function iniciar() {
   statusAbertura('Carregando orações, Agenda e Bíblia…');
   await carregarOracoes();
   await semearOracoesTerco();           // terco.js: Pai-Nosso, Ângelus, Regina Caeli, Jaculatória de Fátima, Ladainha
+  await semearOracoesIdiomas();         // (MAT-0024) terco.js: Pai-Nosso e Ave-Maria em outros idiomas
   await semearSequencias();             // terco.js: Sequências e Ladainhas (1.6.6)
   await ladainhaNSParaLadainhas();      // terco.js: Ladainha de Nossa Senhora em Ladainhas (1.6.7)
   await carregarAgenda();

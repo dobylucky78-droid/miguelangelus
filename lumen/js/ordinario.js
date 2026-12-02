@@ -247,6 +247,9 @@ const Ordinario = (() => {
       { id: '', nome: '1ª fórmula: "Confesso a Deus todo-poderoso…"' },
       { id: '2', nome: '2ª fórmula: "Tende compaixão de nós, Senhor…"', proprio: true },
       { id: '3', nome: '3ª fórmula: "Senhor, que viestes salvar os corações arrependidos…" (invocações do Missal)', proprio: true, kyrie: true },
+      // (MAT-0022, Luciano 02/12/2026) rubrica 6: "as seguintes invocações, ou outras semelhantes", também cantadas.
+      // Não exige texto: sem texto, uma tela neutra e a absolvição; a paróquia pode escrever o convite/invocações que usa.
+      { id: '3-livre', nome: '3ª fórmula · livre ou cantada (invocações do celebrante ou do canto)', proprio: true, livre: true, kyrie: true },
       ...INVOCACOES.flatMap(([g, re, lista]) => lista.map((inc, i) => ({
         id: `3-${g.toLowerCase().normalize('NFD').replace(/[^a-z]/g, '')}-${i + 1}`, nome: `3ª · ${g} ${i + 1}: "${inc}"`,
         grupo: `3ª fórmula · ${g}`, tempo: re, proprio: true, kyrie: true }))),
@@ -271,7 +274,8 @@ const Ordinario = (() => {
     const tp = textoProprio(id, f);
     if (id === 'ato-penitencial') {     // a absolvição (último slide da 1ª) fecha as três fórmulas
       const t = { ...p, titulo: 'Ato Penitencial', formula: fo };
-      return tp ? { ...t, slides: [...tp.slides, p.slides.at(-1)] } : { ...t, falta: true };
+      if (fo.livre && !tp) return { ...t, slides: ['Ato Penitencial', p.slides.at(-1)] };     // tela neutra + absolvição
+      return tp ?{ ...t, slides: [...tp.slides, p.slides.at(-1)] } : { ...t, falta: true };
     }
     if (!tp) return { ...p, formula: fo, falta: true };
     if (id === 'saudacao') return { ...p, slides: [p.slides[0] || CRUZ, ...tp.slides], formula: fo };
@@ -322,7 +326,7 @@ function abrirEditorOrdinario(id, f) {
   dlg.showModal();
   $('#ordTexto').focus();
   $('#ordOriginal').textContent = proprio
-    ? (fo.padrao ? fo.padrao.join('\n\n') : 'O MiguelAngelus não traz o texto desta fórmula: copie do Missal da paróquia. Fica guardado só nos computadores da paróquia.')
+    ? (fo.padrao ? fo.padrao.join('\n\n') : fo.livre ? 'Opcional: o celebrante ou a equipe de canto usa invocações próprias ("ou outras semelhantes", rubrica 6, Missal p. 435–436). Sem texto, o telão mostra uma tela neutra "Ato Penitencial" e depois a absolvição. Se quiser, escreva aqui o convite e as invocações que vocês costumam usar.' : 'O MiguelAngelus não traz o texto desta fórmula: copie do Missal da paróquia. Fica guardado só nos computadores da paróquia.')
     : orig.slides.join('\n\n');
 }
 
