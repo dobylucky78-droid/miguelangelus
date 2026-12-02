@@ -92,6 +92,14 @@ function arrumarEucaristia15() {
     for (const id of alvo) if (!temTexto(id) && temTexto(x.id)) Euc.dados.textos[id] = { ...Euc.dados.textos[x.id] };
     x.duplica = alvo[0]; mudou = true;
   }
+  // (1.9.28) prefácio que um folheto guardou com o texto de OUTRO prefácio (até a 1.9.27 o "Advento I" com subtítulo caía no
+  // "Advento I-A"): o texto repetido sai; o certo volta a ser guardado no próximo folheto que trouxer esse prefácio
+  const ehPref = id => !!prefDe(id) && !oeDe(id);
+  for (const [id, t] of Object.entries(Euc.dados.textos)) {
+    if (t?.origem !== 'folheto' || !ehPref(id)) continue;
+    const igual = Object.entries(Euc.dados.textos).find(([id2, t2]) => id2 !== id && ehPref(id2) && t2?.texto === t.texto && (t2.origem !== 'folheto' || (t2.data || '') < (t.data || '')));
+    if (igual) { delete Euc.dados.textos[id]; mudou = true; }
+  }
   return mudou;
 }
 
@@ -499,7 +507,9 @@ function validarTrocaEuc(it, campo, valor) {
 
 // ---------- Captura automática pelos folhetos ----------
 
-const normEuc = s => semAcento(s || '').replace(/\([^)]*\)/g, ' ').replace(/\bprefacio\b/g, ' ')
+// (1.9.28) "Advento I-A" / "Advento I A: Cristo…" viram "advento ia": o "a" do fim não é artigo (antes "I-A" virava "I")
+const normEuc = s => semAcento(s || '').replace(/\b([ivx]+)(?:-a\b|\s+a(?=\s*(?:$|[:,;.–—]|\s-\s)))/g, '$1a')
+  .replace(/\([^)]*\)/g, ' ').replace(/\bprefacio\b/g, ' ')
   .replace(/\b(dos|das|do|da|de|o|a|os|as|e|para|sobre)\b/g, ' ').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
 
 // Prefácios de festas reconhecidos pelo tema ("A glória da Assunção de Maria" → Assunção)

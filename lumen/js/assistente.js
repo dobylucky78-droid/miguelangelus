@@ -94,6 +94,12 @@ function idsDoTextoDeOE(tx, regra, outros = []) {
     let melhor = 0;
     for (const id of candidatos) { const p = pontos(id); if (p > melhor) { melhor = p; prefId = id; } }
     if (melhor < 2) prefId = null;
+    // (1.9.28) o roteiro tem um prefácio que não é nenhum dos guardados, e dos prefácios do dia só um ainda não tem texto
+    // ("Advento I ou I-A": o I está guardado e não casou → é o I-A)
+    if (!prefId && /digno e justo/.test(corpo) && regra?.prefs?.length > 1) {
+      const semTexto = regra.prefs.filter(id => !Euc.dados.textos[id]?.texto);
+      if (semTexto.length === 1) prefId = semTexto[0];
+    }
     // sem texto que case: dia com um prefácio só (Páscoa, Pentecostes…) é ele
     if (!prefId && regra?.modo === 'rigido' && regra.prefs?.length === 1) prefId = regra.prefs[0];
     // Reconciliação: o próprio dela, se nada mais casou

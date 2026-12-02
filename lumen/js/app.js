@@ -1994,7 +1994,7 @@ function resumoItem(it) {
     case 'eucaristica': return { rot: 'Or. Eucarística', tit: nomeEuc(it.oeId), vazio: !temTexto(it.oeId) };
     case 'midia': {
       const m = midiaDe(it);
-      if (m?.tipo === 'apresentacao') return { rot: 'Apresentação', tit: m.nome, vazio: !m.slides.length };
+      if (m?.tipo === 'apresentacao') return { rot: 'Apresentação', tit: m.nome + (m.auto ? ` · ▶ ${segundosShow(it)} s${m.repetir ? ' · ↻' : ''}` : ''), vazio: !m.slides.length };
       if (m?.tipo === 'camera') return { rot: 'Câmera', tit: m.nome, vazio: false };
       if (it.boasVindas) return { rot: 'Boas-vindas', tit: m ? m.nome : 'vídeo de boas-vindas (não encontrado)', vazio: !m };   // (1.9.6)
       return { rot: m?.tipo === 'audio' ? 'Áudio' : m ? 'Vídeo' : 'Mídia', tit: m ? m.nome : 'escolher vídeo ou áudio…', vazio: !m };
@@ -3544,6 +3544,7 @@ function ligarEventos() {
   });
   for (const b of $$('[data-add]')) b.addEventListener('click', () => {
     if (b.dataset.add === 'terco') return adicionarTercoAoRoteiro();
+    if (b.dataset.add === 'apresentacao') return adicionarApresentacaoAoRoteiro();   // (1.9.28) apresentacoes.js
     const it = novoItem(b.dataset.add);
     // (1.9.6) 💝 Campanhas entra logo depois dos Avisos (se o roteiro tiver)
     const kAv = it.tipo === 'campanhas' ? S.roteiro.itens.findIndex(x => x.tipo === 'avisos') : -1;

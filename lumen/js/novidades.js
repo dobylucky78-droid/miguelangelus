@@ -5,6 +5,12 @@
  * A versão mais nova fica em cima. Ao gerar uma versão nova, acrescente a entrada dela aqui.
  */
 const NOVIDADES = [
+  { versao: '1.9.28', data: '2026-12-02', itens: [
+    '▶ Apresentação passando sozinha: na apresentação, ligue "▶ Passar sozinho", escolha quantos segundos cada slide fica no telão e, se quiser, "↻ Recomeçar do início ao terminar". Clique no primeiro slide e os outros passam sozinhos, como na apresentação de eventos. Pausa com o telão congelado e para quando você projeta outra coisa ou usa Limpar. Fica guardado na apresentação e vale em todos os roteiros.',
+    '▶ Apresentação como item do roteiro: botão próprio na lista de Adicionar. Entra com a apresentação usada por último (troca no cabeçalho, ou ＋ Nova para criar outra ali mesmo).',
+    '🔁 Repetir em bloco: com "Passar sozinho" e ↻ ligados, a apresentação entra no conjunto com eventos, campanhas e vídeos vizinhos que também repetem. Cada um passa uma vez e chama o seguinte, e o conjunto recomeça. Ctrl+clique no roteiro tira um item do conjunto.',
+    '💡 Dica com o prefácio Advento I-A (e II-A): o folheto do 1º Domingo do Advento guardava o texto do Advento I no lugar do I-A, e aí o roteiro com o I-A (Cristo, Senhor e Juiz da História) aparecia como "ainda não tem o prefácio". O programa agora separa o I do I-A, tira sozinho o texto trocado e a Dica reconhece o prefácio certo, com a página do Missal.',
+  ] },
   { versao: '1.9.27', data: '2026-12-01', itens: [
     '🧹 Roteiros repetidos (pedido do Luciano): quando uma celebração da Agenda tem mais de um roteiro, a janela mostra todos, com quando cada um foi mexido, quantos cantos e itens tem e o que muda entre eles (item a mais, a menos, texto diferente, ordem trocada). Dá para abrir cada um (👁) e marcar qual fica. As outras viram roteiros avulsos "(cópia)", sem perder nada, ou, se preferir, são apagadas. Menu: Ferramentas › 🧹 Roteiros repetidos (escolher qual fica)…',
     '📋 Duplicar um roteiro não cria mais uma cópia presa à mesma celebração (era daí que vinham muitos repetidos): a cópia nasce avulsa.',
