@@ -5,6 +5,9 @@
  * A versão mais nova fica em cima. Ao gerar uma versão nova, acrescente a entrada dela aqui.
  */
 const NOVIDADES = [
+  { versao: '1.9.30', data: '2026-12-03', itens: [
+    '☁ Ao fechar o programa (pedido do Luciano): na janela "Fechar o MiguelAngelus" há a caixinha "Lembrar minha escolha e não perguntar mais neste computador" — marque e clique em "Sincronizar e fechar" ou "Fechar sem sincronizar". Para mudar depois: Ajustes → Sincronização → "Ao fechar o programa" (Perguntar / Sempre sincronizar / Sempre fechar sem sincronizar). Com o Google Drive desconectado, o programa fecha direto, sem perguntar.',
+  ] },
   { versao: '1.9.29', data: '2026-12-02', itens: [
     '🕯 Memória facultativa (a partir de uma dúvida do Luciano): na Liturgia do dia, nos dias com memória facultativa, cada celebração da lista escolhe a sua Missa — "Missa do dia" ou "Memória: São Fulano" (a capela com a do dia, a matriz com a memória…). O roteiro já sai com as orações e as antífonas da escolhida, com a cor dela e com a memória marcada na 💡 Dica (fitilhos e 📚 Textos da paróquia do santo). No roteiro avulso e no "🌐 Buscar na internet o que falta" o programa pergunta. Dia com uma celebração só: nada muda.',
     '🌐 Terço Missionário (das Nações), pedido do Luciano: nova versão pronta em Ajustes → 📿 Terço. Em cada mistério, o idioma é escolhido no próprio item (ou "Só português"); reze no idioma só a 1ª Ave-Maria, todas, só a última ou marque uma a uma (e o Pai-Nosso). Em Orações, o Pai-Nosso e a Ave-Maria em latim, espanhol, inglês, italiano, francês, alemão, polonês, esperanto, grego, hebraico e japonês — e qualquer outro idioma que a paróquia criar ("Pai-Nosso (Coreano)"). O hebraico sai no telão da direita para a esquerda.',

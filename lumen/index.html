@@ -25,7 +25,7 @@
     </div>
     <div class="splash-info">
       <div class="splash-gratis"><b>Gratuito · uso livre</b></div>
-      <div data-versao>Versão 1.9.29</div>
+      <div data-versao>Versão 1.9.30</div>
       <div>© 2026</div>
       <div><b>PASCOM</b></div>
       <div><b>São José Operário Ilha</b></div>
@@ -808,6 +808,13 @@ if (SECRETARIA) {
             <button type="button" id="btnSyncAgora">☁ Sincronizar agora</button>
             <span id="syncInfo" class="status" style="flex:1"></span>
           </div>
+          <label class="campo">Ao fechar o programa
+            <select id="syncAoFechar" title="Vale só para este computador">
+              <option value="">Perguntar</option>
+              <option value="sincronizar">Sempre sincronizar</option>
+              <option value="fechar">Sempre fechar sem sincronizar</option>
+            </select>
+          </label>
           <p class="sutil pequeno">Ao abrir, o MiguelAngelus pega o que há de mais novo; ao fechar (e a cada 3 min), envia o que mudou aqui.
             Vão para a nuvem: roteiros, cantos, orações, apresentações, Bíblias e a Agenda. Vídeos e áudios só se você escolher
             (eles aparecem nos outros computadores com <b>⬇ Baixar</b>). Os ajustes do telão e do NDI ficam só neste computador.</p>
@@ -1669,6 +1676,8 @@ if (SECRETARIA) {
     <p id="fecharInfo" style="margin:0"></p>
     <progress id="fecharBarra" class="fechar-barra" hidden></progress>
     <p id="fecharStatus" class="status" style="margin:0"></p>
+    <label id="fecharLembrarLinha" class="pequeno" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="fecharLembrar">
+      Lembrar minha escolha e não perguntar mais neste computador</label>
     <div class="linha" style="flex-wrap:wrap">
       <button id="btnFecharCancelar">Cancelar</button>
       <span class="espaco"></span>
