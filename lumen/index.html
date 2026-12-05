@@ -25,7 +25,7 @@
     </div>
     <div class="splash-info">
       <div class="splash-gratis"><b>Gratuito · uso livre</b></div>
-      <div data-versao>Versão 1.9.30</div>
+      <div data-versao>Versão 1.9.31</div>
       <div>© 2026</div>
       <div><b>PASCOM</b></div>
       <div><b>São José Operário Ilha</b></div>
@@ -922,6 +922,7 @@ if (SECRETARIA) {
         <label class="campo">Dia <select id="agDia"></select></label>
         <label class="campo">Hora <input type="time" id="agHora" value="19:00"></label>
         <label class="campo">Tipo <select id="agTipo"></select></label>
+        <label class="campo" id="agTercoVersaoLbl" hidden title="O roteiro desta celebração já nasce com o terço nesta versão (Ajustes → 📿 Terço → Versões do terço)">Versão do terço <select id="agTercoVersao"></select></label>
         <label class="campo">Local <select id="agLocal"></select></label>
         <label class="campo ag-desc">Descrição <small class="sutil">(opcional)</small> <input id="agDescricao" placeholder="Ex.: Missa Matriz"></label>
         <button id="btnAgAdicionar" class="primario">Adicionar</button>
@@ -1441,6 +1442,7 @@ if (SECRETARIA) {
       <button id="ordRestaurar" value="restaurar" formnovalidate>Restaurar original</button>
       <button type="button" id="ordArquivo" hidden title="Lê um arquivo .txt com as fórmulas (1ª, 2ª, 3ª e as invocações de cada tempo) e guarda todas de uma vez">📄 Trazer as fórmulas de um arquivo .txt</button>
       <input type="file" id="ordArquivoInput" accept=".txt,text/plain" hidden>
+      <button type="button" id="ordDoFolheto" hidden title="Procura esta saudação nos roteiros que vieram de folheto (os de domingo) e copia o texto para cá">📄 Trazer do folheto</button>
       <span class="espaco"></span>
       <button value="cancelar" formnovalidate>Cancelar</button>
       <button value="salvar" class="primario">Salvar</button>

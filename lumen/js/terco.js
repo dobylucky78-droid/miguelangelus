@@ -509,6 +509,12 @@ const TERCOS_PRONTOS = [
     idiomasPadrao: ['Inglês', 'Espanhol', 'Italiano', 'Francês', 'Latim'],
     historia: 'O Terço Missionário foi proposto pelo então Mons. Fulton Sheen em 1951, no seu programa de rádio, para rezar pelo mundo inteiro: cada dezena tem a cor de um continente — verde pela África, vermelho pelas Américas, branco pela Europa, azul pela Oceania e amarelo pela Ásia.\n\nEm muitas comunidades ele é rezado como "Terço das Nações": em cada mistério, o Pai-Nosso e uma ou mais Ave-Marias são rezados num idioma, lembrando os povos por quem se reza. É muito rezado em outubro, o Mês Missionário.',
     referencia: 'Fulton J. Sheen, "World Mission Rosary" (1951); Pontifícias Obras Missionárias (POM); Mês Missionário, outubro.' },
+  // (MAT-0032, pedido do Thiago Goulart — SJO) o terço tradicional, com os mistérios do dia e a oração de Fátima; nas 3 Ave-Marias
+  // do começo, antes de cada uma, o versículo do Ângelus (tirado da oração "Ângelus" das Orações)
+  { nome: 'Terço dos Homens', rotulo: '', grupos: 5, contas: 10, pingente: 4, gloria: true, angelus: true, fatima: true,
+    lema: 'Homens de joelhos,\nfamílias de pé!',
+    historia: 'O Terço dos Homens é um movimento de oração presente em muitas paróquias do Brasil: grupos formados principalmente por homens se reúnem, em geral uma vez por semana, para rezar o terço juntos na igreja, pela família, pela paróquia e pelas intenções de cada um.\n\nO lema do movimento é "Homens de joelhos, famílias de pé": o homem que reza sustenta a sua família.\n\nEm muitos grupos, as três Ave-Marias do começo são rezadas com os versículos do Ângelus, lembrando a Anunciação do Anjo a Maria.',
+    referencia: 'Movimento Terço dos Homens (procure a coordenação da sua diocese); a oração do Ângelus.' },
 ];
 async function semearTercosProntos() {
   const feitos = Array.isArray(S.config.tercosProntos) ? S.config.tercosProntos : [];
@@ -565,7 +571,7 @@ function misteriosDoDia(d) {
 function itensDoTerco(d = new Date(), versaoId = '') {
   const jac = Oracoes.lista.find(o => o.titulo === 'Jaculatória de Fátima');
   const v = TercoVersoes.lista.find(x => x.id === versaoId);
-  const comum = { grupo: v?.grupo || misteriosDoDia(d), comBiblia: false, jaculatoria: jac && !v?.padrao ? jac.id : '', ladainha: false, versao: v ? v.id : '' };
+  const comum = { grupo: v?.grupo || misteriosDoDia(d), comBiblia: false, jaculatoria: jac && (!v?.padrao || v.fatima) ? jac.id : '', ladainha: false, versao: v ? v.id : '' };
   return [
     { id: uid(), tipo: 'terco', parte: 'abertura', ...comum },
     ...Array.from({ length: formaTerco(v).grupos }, (_, k) => ({ id: uid(), tipo: 'terco', parte: 'misterio', n: k + 1, ref: '', ...comum })),
@@ -574,7 +580,7 @@ function itensDoTerco(d = new Date(), versaoId = '') {
 }
 
 // Escolhas que valem para o terço inteiro: mudar num item muda nos outros itens do terço do roteiro
-const CAMPOS_TERCO_COMUNS = ['grupo', 'comBiblia', 'jaculatoria', 'ladainha', 'versao', 'idiomaModo', 'idiomaPN'];
+const CAMPOS_TERCO_COMUNS = ['grupo', 'comBiblia', 'jaculatoria', 'ladainha', 'versao', 'idiomaModo', 'idiomaPN', 'aveNumero'];
 function aoMudarTerco(it, campo) {
   if (!CAMPOS_TERCO_COMUNS.includes(campo) || !S.roteiro?.itens.includes(it)) return;
   // trocou a versão: os mistérios passam a ser os dela (ou os do dia, se ela não fixa)
@@ -622,11 +628,13 @@ function resumoTerco(it) {
 // ---------- Slides ----------
 
 // Ave-Maria num slide só, a 2ª parte como resposta do povo; com as contas da dezena embaixo
-function slideAveMaria(k, total, rodape, idioma = '') {
+function slideAveMaria(k, total, rodape, idioma = '', soNumero = false) {
   // (1.6.15) texto corrido em dois blocos (Ave Maria… Jesus. / — Santa Maria… Amém) e "largo": o telão usa a largura
   // toda da área e a letra cabe em ~6 linhas (antes as quebras curtas da oração davam 11 linhas de letra miúda)
   // (MAT-0024) idioma: a "Ave-Maria (Latim)" das Orações; se não existir, a em português
   const lg = idioma && temOracao(`Ave-Maria (${idioma})`) ? idioma : '';
+  // (MAT-0032) slide padrão: só o número da Ave-Maria, grande, com as contas acendendo (o povo já sabe a oração)
+  if (soNumero) return slideNumeroTerco(k, total, `Ave-Maria${lg ? ' (' + lg + ')' : ''}`, `${rodape} · Ave-Maria ${k}/${total}${lg ? ' · ' + lg : ''}`);
   const corrido = p => p.replace(/\s*\n\s*/g, ' ').trim();
   const partes = dividir(textoOracao(lg ? `Ave-Maria (${lg})` : 'Ave-Maria')).map(corrido);
   const resto = partes.slice(1).join(' ').replace(/^—\s*/, '');
@@ -661,8 +669,27 @@ const contaDoPaiNosso = (n, f = formaTerco(null)) => f.pingente + 1 + (f.porGrup
 const contasDoTerco = f => contaDoPaiNosso(f.grupos, f) + f.porGrupo + 1;         // todas (60 no tradicional)
 const marcarTerco = (slides, feitas, atual = -1, f = formaTerco(null)) => slides.map(s => ({ ...s, terco: { feitas, atual, grupos: f.grupos, porGrupo: f.porGrupo, pingente: f.pingente } }));
 
+// (MAT-0032) Terço dos Homens: o k-ésimo versículo do Ângelus ("O Anjo do Senhor…", "Eis aqui a serva…", "E o Verbo…"),
+// tirado da oração "Ângelus" das Orações (quem editar lá muda aqui); se não achar, o tradicional
+const ANGELUS_VERSICULOS = ['O Anjo do Senhor anunciou a Maria.\n— E ela concebeu do Espírito Santo.',
+  'Eis aqui a serva do Senhor.\n— Faça-se em mim segundo a vossa palavra.', 'E o Verbo se fez carne.\n— E habitou entre nós.'];
+function versiculoAngelus(k) {
+  let blocos = [];
+  try { blocos = dividir(textoOracao('Ângelus')).map(b => b.trim()).filter(b => b && !/^(ave,?\s+maria|—?\s*santa maria)/i.test(semAcento(b))); } catch (_) {}
+  return blocos.length >= 3 ? blocos[k - 1] : ANGELUS_VERSICULOS[k - 1];
+}
+
+// (MAT-0032) "Slide padrão": o número grande ("3ª") e o nome da oração embaixo; as contas da dezena continuam no slide
+function slideNumeroTerco(k, total, nome, rodape) {
+  return { linhas: true, texto: `${k}ª\n${nome}`, rodape, contas: { total, atual: k }, numeroTerco: true };
+}
+
 // Conta menor de uma versão ("Deus, mantenha meus filhos de pé!"): como a Ave-Maria — num slide, com a dezena embaixo
-function slideContaMenor(texto, k, total, rodape) {
+function slideContaMenor(texto, k, total, rodape, soNumero = false) {
+  if (soNumero) {
+    const nome = String(texto).trim().split('\n')[0].replace(/^\s*([PTLCD]\.|—)\s*/, '').replace(/\(\s*\d+\s*x\s*\)/gi, '').replace(/[,;:]\s*$/, '').trim();
+    return slideNumeroTerco(k, total, nome.length > 42 ? nome.slice(0, 40).replace(/\s+\S*$/, '') + '…' : nome, `${rodape} · ${k}/${total}`);
+  }
   const t = corridoTerco(String(texto).replace(/\(\s*\d+\s*x\s*\)/gi, '').trim());
   return { texto: t, rodape: `${rodape} · ${k}/${total}`, contas: { total, atual: k }, largo: true };
 }
@@ -690,6 +717,7 @@ function slidesTerco(it) {
   const g = MISTERIOS[it.grupo] || MISTERIOS.gozosos, v = versaoTerco(it), f = formaTerco(v);
   const pronto = l => l.map(largoTerco);
   const doTexto = slidesDoTextoTerco;
+  const soNumero = !!it.aveNumero;          // (MAT-0032) slide padrão: Ave-Marias só com o número
   const marca = (sl, feitas, atual = -1) => marcarTerco(sl, feitas, atual, f);
   const fim = () => {
     const out = [];
@@ -708,18 +736,23 @@ function slidesTerco(it) {
       ...marca(pronto([{ texto: SINAL_DA_CRUZ, rodape: 'Sinal da cruz' },
         ...(creio ? continuarFalas(creio.slides).map(t => ({ texto: t, rodape: 'Creio' })) : [])]), 0, 0),
       ...marca(pronto(slidesOracao('Pai-Nosso')), 1, 1),
-      ...[1, 2, 3].map(k => ({ ...slideAveMaria(k, 3, 'Fé, esperança e caridade'), terco: { feitas: 1 + k, atual: 1 + k, grupos: f.grupos, porGrupo: f.porGrupo, pingente: f.pingente } })),
+      ...[1, 2, 3].flatMap(k => [
+        // (MAT-0032) Terço dos Homens: o versículo do Ângelus antes de cada uma das 3 Ave-Marias
+        ...(v?.angelus ? marca(pronto([{ texto: versiculoAngelus(k), rodape: 'Ângelus' }]), 1 + k, 1 + k) : []),
+        { ...slideAveMaria(k, 3, v?.angelus ? 'Ângelus' : 'Fé, esperança e caridade', '', soNumero), terco: { feitas: 1 + k, atual: 1 + k, grupos: f.grupos, porGrupo: f.porGrupo, pingente: f.pingente } }]),
       ...marca(pronto(slidesOracao('Glória ao Pai')), Math.min(5, f.pingente + 1)),
     ];
   }
   const total = contasDoTerco(f);
   if (it.parte === 'final') {
-    if (v && preenchido(v.final)) return marca(pronto(doTexto(v.final, v.nome)), total);
-    return marca(pronto([
+    // (MAT-0032) versão com lema (Terço dos Homens): o último slide é o lema, em linhas próprias, para ficar no telão no fim
+    const lema = v && preenchido(v.lema) ? marca([{ linhas: true, texto: String(v.lema).trim(), rodape: v.nome }], total) : [];
+    if (v && preenchido(v.final)) return [...marca(pronto(doTexto(v.final, v.nome)), total), ...lema];
+    return [...marca(pronto([
       ...slidesOracao('Salve-Rainha'),
       ...(it.ladainha ? slidesOracao('Ladainha de Nossa Senhora') : []),
       { texto: SINAL_DA_CRUZ, rodape: 'Sinal da cruz' },
-    ]), total);
+    ]), total), ...lema];
   }
   const m = misterioDe(it), b = contaDoPaiNosso(it.n || 1, f), dezenas = comDezenas(v);
   // versão com grupos próprios: "1ª Dezena / Nazaré: Escola da vocação", "3ª Dor / A perda do Menino Jesus" no lugar do mistério
@@ -735,7 +768,7 @@ function slidesTerco(it) {
   const lg = idiomaDoGrupo(it, v), noIdioma = k => !!lg && rezaNoIdioma(it, k, f.porGrupo);   // (MAT-0024)
   out.push(...marca(pronto(v && preenchido(v.contaMaior) ? doTexto(v.contaMaior, `${titulo} · conta maior`) : slidesPaiNosso(noIdioma(0) ? lg : '')), b, b));
   for (let k = 1; k <= f.porGrupo; k++) {
-    const s = v && preenchido(v.contasMenores) ? slideContaMenor(v.contasMenores, k, f.porGrupo, titulo) : slideAveMaria(k, f.porGrupo, titulo, noIdioma(k) ? lg : '');
+    const s = v && preenchido(v.contasMenores) ? slideContaMenor(v.contasMenores, k, f.porGrupo, titulo, soNumero) : slideAveMaria(k, f.porGrupo, titulo, noIdioma(k) ? lg : '', soNumero);
     out.push({ ...s, terco: { feitas: b + k, atual: b + k, grupos: f.grupos, porGrupo: f.porGrupo, pingente: f.pingente } });
   }
   const depois = [...(!v || v.gloria ? slidesOracao('Glória ao Pai') : []), ...(v && preenchido(v.depois) ? doTexto(v.depois, titulo) : []), ...fim()];
@@ -774,13 +807,16 @@ function htmlCabTerco(it) {
       ${!dezenas && it.grupo !== dia ? `<span class="sutil pequeno">(o do dia: ${MISTERIOS[dia].nome})</span>` : ''}
       ${v && !v.gloria ? '' : `<label class="check" title="Oração depois do Glória, em cada mistério (cadastre outras em Orações)">Depois do Glória <select data-campo="jaculatoria" class="estreito">${jac}</select></label>`}
       ${linha2}</div>
+    <div class="cab-linha"><label class="check" title="Slide específico: a oração inteira em cada conta (como sempre foi). Slide padrão: só o número grande (1ª, 2ª…) com as contas acendendo — vale para o terço inteiro">Ave-Marias no telão
+      <select data-campo="aveNumero" class="estreito"><option value="" ${it.aveNumero ? '' : 'selected'}>Slide específico (a oração inteira)</option><option value="numero" ${it.aveNumero ? 'selected' : ''}>Slide padrão (só o número)</option></select></label></div>
     ${v?.idiomas ? htmlIdiomasTerco(it, v) : ''}
     ${it.comBiblia && !S.biblia ?'<p class="sutil pequeno" style="margin:0">Sem Bíblia no programa: o trecho não entra.</p>' : ''}
     ${htmlHistoriaTerco(v)}
     <p class="sutil pequeno" style="margin:0">Cada <b>Próximo</b> avança uma Ave-Maria; o telão mostra a dezena com a conta da vez acesa. As escolhas acima valem para o terço inteiro.</p>
     <div class="cab-linha"><label class="check" title="No telão, durante o terço: Nossa Senhora no canto de baixo à esquerda e o terço que vai se preenchendo à direita (este computador)"><input type="checkbox" data-tercocantos ${S.config.tercoCantos !== false ? 'checked' : ''}> Imagens nos cantos (Nossa Senhora e o terço que se preenche)</label>
       <button type="button" data-tercoimg title="Uma imagem sua de Nossa Senhora para o canto de baixo à esquerda (PNG ou JPG, de preferência com fundo transparente)">🖼 ${S.config.tercoImagem ? 'Trocar' : 'Escolher'} a imagem de Nossa Senhora…</button>
-      ${S.config.tercoImagem ? '<button type="button" data-tercoimg-padrao title="Volta para o desenho que vem com o programa">Usar a padrão</button>' : ''}</div>`;
+      ${S.config.tercoImagem ? '<button type="button" data-tercoimg-padrao title="Volta para o desenho que vem com o programa">Usar a padrão</button>' : ''}</div>
+    ${S.config.tercoCantos !== false ? htmlLadoTerco() : ''}`;
 }
 
 // (MAT-0024) 🌐 Terço com idiomas: no mistério, o idioma dele; em qualquer item, o que se reza no idioma (vale para o terço todo)
@@ -877,6 +913,7 @@ function renderTercoAjustes() {
     <label class="check"><input type="checkbox" data-tercocantos ${S.config.tercoCantos !== false ? 'checked' : ''}> Imagens nos cantos de baixo durante o terço</label>
     <p class="sutil pequeno">À esquerda, Nossa Senhora; à direita, o desenho do terço que vai se preenchendo conforme se reza (contas rezadas
       em dourado, a da vez acesa). O texto desvia das imagens; as imagens de baixo da comunidade dão lugar às do terço só durante o terço.</p>
+    ${htmlLadoTerco()}
     <h4 style="margin:8px 0 4px">Desenho do terço</h4>
     <div class="terco-modelos">${TERCO_MODELOS.map(m => cartaoTerco('modelo', m, modelo === m.id, { modelo: m.id, contas })).join('')}</div>
     <h4 style="margin:8px 0 4px">Contas</h4>
@@ -892,6 +929,15 @@ function renderTercoAjustes() {
     <p class="sutil pequeno">Também dá para mudar no cabeçalho de qualquer item do terço no roteiro. A letra, as cores e as margens seguem
       a 🎨 Aparência do telão.</p>`;
 }
+// (MAT-0032) Onde fica o desenho do terço: à direita com Nossa Senhora à esquerda (como sempre), ou no canto de baixo à
+// esquerda, ficando na tela as imagens do layout da celebração (a da direita)
+function htmlLadoTerco() {
+  const esq = S.config.tercoLado === 'esquerda';
+  return `<div class="cab-linha"><label class="check" title="Vale para este computador">Desenho do terço
+    <select data-tercolado class="estreito"><option value="direita" ${esq ? '' : 'selected'}>à direita, com Nossa Senhora à esquerda</option>
+      <option value="esquerda" ${esq ? 'selected' : ''}>à esquerda, com o layout da celebração na tela</option></select></label></div>`;
+}
+
 // Cartão de escolha com o desenho de exemplo (no meio da 3ª dezena: 1ª e 2ª rezadas, a da vez acesa)
 function cartaoTerco(campo, op, escolhido, opc) {
   const svg = svgTerco(31, 31, { ...opc, vez: S.config.corRotulo, linha: '#ffffff' });
@@ -1005,6 +1051,9 @@ function importarVersoesTerco() {
 
 // Imagens do terço no telão (1.6.15): liga/desliga e imagem própria de Nossa Senhora (ficam na config deste computador)
 document.addEventListener('change', e => {
+  if (e.target.matches?.('[data-tercolado]')) {
+    S.config.tercoLado = e.target.value; salvarConfig(); enviarConfigTelao(); atualizarTercoTelas(); return;
+  }
   if (!e.target.matches?.('[data-tercocantos]')) return;
   S.config.tercoCantos = e.target.checked; salvarConfig(); enviarConfigTelao(); atualizarTercoTelas();
 });

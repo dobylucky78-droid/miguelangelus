@@ -314,6 +314,7 @@ function abrirEditorOrdinario(id, f) {
   $('#ordTitulo').textContent = proprio ? `${id === 'ato-penitencial' ? 'Ato Penitencial' : p.titulo}: ${fo.nome.replace(/:\s*".*$/, '').replace(/^Saudação /, 'fórmula ')}` : p.titulo;
   $('#ordTexto').value = proprio ? (tp?.slides || []).join('\n\n') : p.slides.join('\n\n');
   $('#ordArquivo').hidden = id !== 'ato-penitencial';
+  $('#ordDoFolheto').hidden = !(id === 'saudacao' && proprio);      // (MAT-0034)
   $('#ordTexto').placeholder = proprio ? (id === 'saudacao'
     ? 'Escreva só a saudação desta fórmula, com P. e T. (o sinal da cruz já vem antes). Linha em branco = outro slide.'
     : id === 'ato-penitencial'
@@ -328,6 +329,28 @@ function abrirEditorOrdinario(id, f) {
   $('#ordOriginal').textContent = proprio
     ? (fo.padrao ? fo.padrao.join('\n\n') : fo.livre ? 'Opcional: o celebrante ou a equipe de canto usa invocações próprias ("ou outras semelhantes", rubrica 6, Missal p. 435–436). Sem texto, o telão mostra uma tela neutra "Ato Penitencial" e depois a absolvição. Se quiser, escreva aqui o convite e as invocações que vocês costumam usar.' : 'O MiguelAngelus não traz o texto desta fórmula: copie do Missal da paróquia. Fica guardado só nos computadores da paróquia.')
     : orig.slides.join('\n\n');
+}
+
+// (MAT-0034) A saudação que veio no folheto (roteiros de domingo: item "Saudação" com o texto inteiro): o MiguelAngelus não
+// traz o texto do Missal, mas a paróquia já tem o do folheto que ela mesma importou. Devolve as falas depois do sinal da
+// cruz ("P. A graça e a paz… / T. Bendito seja Deus…") da fórmula f, do roteiro mais recente; null se não achar.
+const INICIO_SAUDACAO = { a: /^a gra[cç]a de nosso senhor/i, b: /^a gra[cç]a e a paz de deus/i, c: /^o senhor esteja convosco/i,
+  constancia: /^o senhor,? que encaminha/i, esperanca: /^o deus da esperan[cç]a/i, 'paz-fe': /^a v[oó]s,? irm[aã]os,? paz/i,
+  eleitos: /^irm[aã]os eleitos/i, 'que-vem': /daquele que [eé],? que era/i, bispo: /^a paz esteja convosco/i };
+function saudacaoDoFolheto(f) {
+  const re = INICIO_SAUDACAO[f];
+  if (!re) return null;
+  const rots = (S.roteiros || []).slice().sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+  for (const r of rots) for (const it of r.itens || []) {
+    if (it.tipo !== 'texto' || !/^sauda[cç][aã]o\b/i.test(semAcento(it.titulo || '').trim()) || !it.texto) continue;
+    const blocos = dividir(it.texto).map(b => b.trim()).filter(Boolean).filter(b => !/em nome do pai/i.test(b));
+    const i = blocos.findIndex(b => re.test(b.replace(/^\s*[PTD]\.\s*/, '')));
+    if (i < 0) continue;
+    const out = [];
+    for (const b of blocos.slice(i)) { if (out.length && !/^\s*[PTD]\.\s/.test(b)) break; out.push(b); }
+    return out.length ? out : null;
+  }
+  return null;
 }
 
 async function salvarOrdinario(id, slides) {
@@ -450,6 +473,13 @@ async function trazerAtoPenitencialTxt(arq) {
 
 function ligarEditorOrdinario() {
   $('#ordArquivo').addEventListener('click', () => $('#ordArquivoInput').click());
+  $('#ordDoFolheto').addEventListener('click', () => {           // (MAT-0034)
+    const [, f] = ($('#dlgOrdinario').dataset.id || '').split('#');
+    const sl = saudacaoDoFolheto(f);
+    if (!sl) return toast('Não achei esta saudação nos roteiros que vieram de folheto. Importe um folheto que a traga (os de domingo costumam trazer) ou copie do Missal.');
+    $('#ordTexto').value = sl.join('\n\n');
+    toast('Texto trazido do folheto. Confira e clique em Salvar.');
+  });
   $('#ordArquivoInput').addEventListener('change', e => {
     const arq = e.target.files?.[0];
     e.target.value = '';

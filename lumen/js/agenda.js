@@ -118,7 +118,7 @@ function ocorrencias(d) {
     const chave = `${iso}|${r.id}`, ex = Agenda.dados.excecoes[chave] || {};
     const descricao = ex.descricao || r.descricao || '';
     const localId = ex.localId || r.localId || localPorTexto(descricao);
-    out.push({ chave, iso, regraId: r.id, tipo: r.tipo, hora: ex.hora || r.hora, localId, descricao,
+    out.push({ chave, iso, regraId: r.id, tipo: r.tipo, hora: ex.hora || r.hora, localId, descricao, tercoVersao: r.tercoVersao || '',
       texto: textoCelebracao(r.tipo, descricao, localId), cancelada: !!ex.cancelada,
       alterada: !!(ex.hora || ex.descricao || ex.localId !== undefined) });
   }
@@ -272,11 +272,24 @@ const classeTipo = t => ({ 'Missa': 'missa', 'Crisma': 'missa', 'Primeira Eucari
 function atualizarDicaDescricao() {
   const auto = textoCelebracao($('#agTipo').value, '', $('#agLocal').value);
   $('#agDescricao').placeholder = $('#agLocal').value ? `Automático: ${auto}` : 'Ex.: Missa Matriz';
+  atualizarVersaoTercoAgenda();
+}
+
+// (MAT-0035) Terço na Agenda: a versão com que o roteiro já nasce (ex.: Terço dos Homens toda sexta)
+function atualizarVersaoTercoAgenda(valor) {
+  const lbl = $('#agTercoVersaoLbl'), sel = $('#agTercoVersao');
+  if (!lbl || !sel) return;
+  lbl.hidden = $('#agTipo').value !== 'Terço';
+  const atual = valor ?? sel.value;
+  const lista = typeof TercoVersoes !== 'undefined' ? TercoVersoes.lista.slice().sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')) : [];
+  sel.innerHTML = '<option value="">Tradicional</option>' + lista.map(v => `<option value="${v.id}">${esc(v.nome)}</option>`).join('');
+  sel.value = lista.some(v => v.id === atual) ? atual : '';
 }
 
 function limparFormRegra() {
   Agenda.editandoRegra = null;
   $('#agDescricao').value = '';
+  if ($('#agTercoVersao')) $('#agTercoVersao').value = '';
   $('#btnAgAdicionar').textContent = 'Adicionar';
   $('#btnAgCancelarEdicao').hidden = true;
   renderCelebracoes();
@@ -286,7 +299,8 @@ function salvarRegraDoForm() {
   const descricao = $('#agDescricao').value.trim(), localId = $('#agLocal').value;
   if (!descricao && !localId) { toast('Escolha o local ou escreva a descrição.'); $('#agLocal').focus(); return; }
   const r = { dia: +$('#agDia').value, semana: $('#agSemana').value, hora: $('#agHora').value || '19:00',
-    tipo: $('#agTipo').value, localId, descricao, ativa: true };
+    tipo: $('#agTipo').value, localId, descricao, ativa: true,
+    tercoVersao: $('#agTipo').value === 'Terço' ? ($('#agTercoVersao')?.value || '') : '' };
   if (Agenda.editandoRegra) Object.assign(Agenda.dados.regras.find(x => x.id === Agenda.editandoRegra), r);
   else Agenda.dados.regras.push({ id: uid(), ...r });
   salvarAgenda();
@@ -571,7 +585,7 @@ async function criarRoteiroDaCelebracao(o, itens) {
     const modelo = ehMissa(o.tipo) ? (d.getDay() === 0 ? 'dominical' : 'semanal') : null;
     const base = modelo && Ordinario.modelos[modelo].map(x => ({ id: uid(), ...structuredClone(x) }));
     r.itens = modelo ? comSequencia(d, comRitoProprio(o.tipo, kyrieCantavel(base) || base))      // (1.9.25) Kyrie rezado ou cantado
-      : o.tipo === 'Terço' ? itensDoTerco(d)
+      : o.tipo === 'Terço' ? itensDoTerco(d, o.tercoVersao || '')
       : o.tipo === 'Ângelus' ? [novoItem('angelus')]
       : o.tipo === 'Adoração' ? itensDaAdoracao()
       : [];
@@ -579,6 +593,8 @@ async function criarRoteiroDaCelebracao(o, itens) {
   if (ehMissa(o.tipo) && typeof comAvisos === 'function') r.itens = comAvisos(r.itens);   // item Avisos antes da bênção
   // (1.9.6) Missa de igreja com vídeo de boas-vindas marcado: o vídeo é o 1º item (boasvindas.js)
   if (ehMissa(o.tipo) && typeof comBoasVindas === 'function') r.itens = comBoasVindas(r.itens, o.localId);
+  // (MAT-0033) Missa da semana (sem folheto): abertura com o dia litúrgico e a data, e o Comentário inicial para escrever
+  if (!itens && ehMissa(o.tipo) && d.getDay() !== 0 && typeof prepararMissaDaSemana === 'function') { r.data = o.iso; prepararMissaDaSemana(r, d); }
   r.celebracao = o.chave;
   r.data = o.iso;
   r.hora = o.hora;
@@ -703,6 +719,7 @@ function ligarAgenda() {
       Agenda.editandoRegra = r.id;
       $('#agDia').value = r.dia; $('#agSemana').value = r.semana || 'todas'; $('#agHora').value = r.hora;
       $('#agTipo').value = r.tipo; $('#agLocal').value = r.localId || ''; $('#agDescricao').value = r.descricao || '';
+      atualizarVersaoTercoAgenda(r.tercoVersao || '');
       $('#btnAgAdicionar').textContent = 'Salvar alteração';
       $('#btnAgCancelarEdicao').hidden = false;
       renderCelebracoes();

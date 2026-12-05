@@ -817,7 +817,8 @@ function gerarSlidesBase(item) {
       return slidesCampanhas(item);       // (1.9.6) campanhas.js: arte + andamento + QR do Pix, passando sozinhos
     case 'imagem': {
       // Slide híbrido: a mesma imagem em todos os slides do item; linha em branco separa os textos
-      if (!item.imagem) return dividir(item.texto).map(t => ({ texto: t, rodape: item.titulo || '' }));
+      // (MAT-0033) abertura sem imagem (Missa da semana): o dia e a data em linhas próprias, como foram escritos
+      if (!item.imagem) return dividir(item.texto).map(t => ({ texto: t, rodape: item.titulo || '', ...(item.abertura ? { linhas: true } : {}) }));
       const base = { img: item.imagem, layout: item.layout || 'esquerda', escurecer: +(item.escurecer ?? 45), rodape: item.titulo || '' };
       const textos = item.layout === 'so' ? [] : dividir(item.texto);
       return textos.length ? textos.map(t => ({ ...base, texto: t })) : [{ ...base, texto: '' }];
@@ -1869,8 +1870,12 @@ function renderCabecalho() {
         ? `<select data-campo="formula" class="estreito" title="Qual fórmula do Missal vai no telão${it.parte === 'bencao-final' ? ' (é a mesma bênção dos fitilhos da 💡 Dica)' : ''}">${opcoesFormula(it.parte, fSel)}</select>`
         : CREIOS.some(([id]) => id === it.parte) ? selCreio('parte', it.parte) : '';
       const aviso = p?.falta ? `<div class="cab-linha"><span class="sutil pequeno">⚠ O MiguelAngelus não traz o texto desta fórmula. Clique em <b>✎ Editar texto</b> e copie do Missal uma vez: fica guardado só nos computadores da paróquia. ${it.parte === 'ato-penitencial' ? 'Dá para trazer todas as fórmulas de uma vez de um arquivo .txt (📄 dentro do ✎ Editar texto). ' : ''}Até lá, o telão mostra ${it.parte === 'saudacao' ? 'só o sinal da cruz' : it.parte === 'ato-penitencial' ? 'o Confesso (1ª fórmula)' : 'a bênção simples'}.</span></div>` : '';
+      // (MAT-0034) a fórmula da Saudação que as Missas da semana (sem folheto) já recebem ao serem montadas
+      const pino = it.parte === 'saudacao' && fSel
+        ? `<label class="check" title="As Missas da semana (montadas pela Agenda ou pela Liturgia do dia, sem folheto) já vêm com esta fórmula na Saudação"><input type="checkbox" data-saudsemana="${esc(fSel)}" ${S.config.saudacaoSemana === fSel ? 'checked' : ''}> 📌 Usar nas Missas da semana</label>`
+        : it.parte === 'saudacao' && S.config.saudacaoSemana ? `<span class="sutil pequeno">📌 Missas da semana: ${esc((Ordinario.formulaDe('saudacao', S.config.saudacaoSemana)?.nome || '').replace(/:\s*".*$/, ''))}</span>` : '';
       h = noRoteiro
-        ? `<div class="cab-linha"><span class="tag t-ordinario">Missa</span><select data-campo="parte">${opcoesOrdinario(it.parte)}</select>${selF}${btnEd}</div>${aviso}${avisoKyrie(it)}`
+        ? `<div class="cab-linha"><span class="tag t-ordinario">Missa</span><select data-campo="parte">${opcoesOrdinario(it.parte)}</select>${selF}${btnEd}${pino}</div>${aviso}${avisoKyrie(it)}`
         : `<div class="cab-linha"><span class="tag t-ordinario">Missa</span><h2>${esc(p?.titulo)}</h2>${selF}<span class="espaco"></span>${btnEd}${btnAdd}</div>${aviso}`;
       break;
     }
@@ -2890,6 +2895,43 @@ async function aberturasNoJeitoDaCapa() {
   salvarConfig();
 }
 
+// (MAT-0034) 📌 fórmula da Saudação das Missas da semana: vale para as que forem montadas e para as já montadas de hoje em diante
+// (só onde a Saudação ainda está sem fórmula, ou com a fórmula que estava marcada antes)
+document.addEventListener('change', async e => {
+  const cb = e.target.closest?.('[data-saudsemana]');
+  if (!cb) return;
+  const antes = S.config.saudacaoSemana || '', f = cb.checked ? cb.dataset.saudsemana : '';
+  S.config.saudacaoSemana = f; salvarConfig();
+  const hoje = isoData(new Date());
+  let n = 0;
+  for (const r of S.roteiros) {
+    if ((r.data || '') < hoje || !ehMissaSemFolheto(r) || deIso(r.data).getDay() === 0) continue;
+    let mudou = false;
+    for (const it of r.itens) if (it.tipo === 'ordinario' && it.parte === 'saudacao' && (it.formula || '') === antes && (it.formula || '') !== f) {
+      if (f) it.formula = f; else delete it.formula;
+      mudou = true;
+    }
+    if (mudou) { r.atualizado = Date.now(); await DB.salvar('roteiros', r); n++; }
+  }
+  renderRoteiroLista(); atualizarSlides(); renderCabecalho();
+  toast(f ? `📌 As Missas da semana vão usar esta saudação${n ? ` (${n} roteiro(s) de hoje em diante já mudaram)` : ''}.` : '📌 As Missas da semana voltam a ter só o sinal da cruz na Saudação.');
+});
+
+// (MAT-0033, uma vez) As Missas da semana já montadas, de hoje em diante, ganham a abertura e o Comentário inicial
+async function missasDaSemanaComAbertura() {
+  if (S.config.missaSemanaAbertura || typeof prepararMissaDaSemana !== 'function') return;
+  const hoje = isoData(new Date());
+  for (const r of S.roteiros) {
+    if ((r.data || '') < hoje || !ehMissaSemFolheto(r) || deIso(r.data).getDay() === 0) continue;
+    if (r.itens.some(i => i.abertura)) continue;
+    prepararMissaDaSemana(r);
+    r.atualizado = Date.now();
+    await DB.salvar('roteiros', r);
+  }
+  S.config.missaSemanaAbertura = true;
+  salvarConfig();
+}
+
 // Slide de abertura (ideia do Miguel): a ilustração da capa do folheto + o nome da Missa e a data,
 // para ficar no telão antes de a Missa começar. Vira o primeiro item do roteiro.
 function itemAbertura(r) {
@@ -3352,6 +3394,7 @@ function ligarEventos() {
       atualizarSlides(); return renderCabecalho();
     }
     it[campo] = e.target.type === 'checkbox' ? e.target.checked : e.target.value;
+    if (it.abertura && it.auto && ['texto', 'imagem', 'layout'].includes(campo)) delete it.auto;     // (MAT-0033) mexeu: deixa de ser automática
     if (campo === 'cantoId' || campo === 'momento') { BuscaCanto.item = null; BuscaCanto.termo = ''; }      // escolheu: a busca limpa
     if (it.tipo === 'terco') aoMudarTerco(it, campo);
     if (campo === 'usarFundo' || campo === 'fundoEscurecer') { if (campo === 'fundoEscurecer') it[campo] = +it[campo]; return aposMudarFundoItem(); }
@@ -3860,6 +3903,7 @@ async function iniciar() {
   if (!S.roteiro) { S.roteiro = novoRoteiro(); S.roteiros.push(S.roteiro); DB.salvar('roteiros', S.roteiro); }
   await separarCantaveisNosRoteiros();  // Ato Penitencial, Glória, Santo e Cordeiro viram itens "cantado ou rezado"
   await aberturasNoJeitoDaCapa();
+  await missasDaSemanaComAbertura();
 
   await carregarTercoVersoes();          // 📿 versões do terço (terco.js)
   await carregarClassificacoes();         // 🏷 classificações dos cantos (ordem e as criadas aqui): preenche o filtro e o editor

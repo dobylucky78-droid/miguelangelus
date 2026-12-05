@@ -617,6 +617,7 @@ async function montarRoteirosDaLiturgia() {
     comBib(rot);
     marcarLiturgia(rot, r);
     comCel(rot, cel);                                // a cor da celebração escolhida vence a da página
+    if (!domingo) prepararMissaDaSemana(rot, d);     // (MAT-0033) abertura e comentário inicial
     S.roteiros.push(rot); await DB.salvar('roteiros', rot);
     primeiro = rot; n = 1;
   }
@@ -630,6 +631,7 @@ async function montarRoteirosDaLiturgia() {
     comBib(rot);
     marcarLiturgia(rot, r);
     comCel(rot, cel);
+    if (!domingo) prepararMissaDaSemana(rot, d);     // (MAT-0033) abertura e comentário inicial
     await DB.salvar('roteiros', rot);
     primeiro ||= rot; n++;
   }
@@ -667,6 +669,35 @@ function nomeLiturgico(s) {
   }).join('');
 }
 const cap1 = nomeLiturgico;
+
+// (MAT-0033/MAT-0034, pedido do Thiago Goulart — SJO) Missa sem folheto (dia de semana): o folheto é que traz a capa e o
+// comentário inicial. Aqui o roteiro ganha
+//  · a abertura: slide com o nome do dia litúrgico e a data, no layout da celebração (marcada "auto": refaz o texto
+//    quando a liturgia do dia é montada de novo; se a pessoa editar, deixa de ser automática);
+//  · o "Comentário inicial" vazio, para a equipe escrever (fica "a preencher");
+//  · na Saudação, a fórmula escolhida para as Missas da semana (Saudação → 📌), se o item ainda não tem fórmula.
+function prepararMissaDaSemana(rot, d) {
+  const itens = rot.itens || (rot.itens = []);
+  d = d || deIso(rot.data || isoData(new Date()));
+  let tit = rot.tituloLiturgico || '';
+  if (!tit) try { tit = Liturgia.info(d).titulo || ''; } catch (_) {}
+  const dataLonga = d.toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^./, c => c.toUpperCase());
+  const texto = [tit, dataLonga].filter(Boolean).join('\n');
+  let ab = itens.find(i => i.abertura);
+  let pos = 0;
+  while (pos < itens.length && itens[pos].tipo === 'midia' && itens[pos].boasVindas) pos++;     // depois do vídeo de boas-vindas
+  if (!ab) {
+    ab = { id: uid(), tipo: 'imagem', abertura: true, auto: true, titulo: '', imagem: '', layout: 'esquerda', escurecer: 45, texto };
+    itens.splice(pos, 0, ab);
+  } else if (ab.auto) ab.texto = texto;
+  if (!itens.some(i => i.tipo === 'texto' && /^coment[aá]rio inicial/i.test((i.titulo || '').trim())))
+    itens.splice(itens.indexOf(ab) + 1, 0, { id: uid(), tipo: 'texto', titulo: 'Comentário inicial', texto: '' });
+  const f = S.config.saudacaoSemana;
+  if (f) for (const it of itens) if (it.tipo === 'ordinario' && it.parte === 'saudacao' && !it.formula) it.formula = f;
+  return rot;
+}
+// roteiro de Missa montado sem folheto: tem a Saudação das partes fixas (o do folheto traz "Saudação" como texto)
+const ehMissaSemFolheto = r => (r.itens || []).some(i => i.tipo === 'ordinario' && i.parte === 'saudacao') && !(r.itens || []).some(i => i.tipo === 'imagem' && i.abertura && i.imagem);
 
 // Nome e cor da celebração vindos da Paulus ("ASSUNÇÃO…", "(branco, glória, creio)") vão para o card do roteiro
 function marcarLiturgia(rot, r) {

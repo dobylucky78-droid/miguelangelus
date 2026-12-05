@@ -18,7 +18,13 @@
   /* Terço (1.6.15): imagens nos cantos de baixo (no lugar das da comunidade) — o texto desvia delas como das outras */
   #terco-ie { bottom: 1.5vh; left: 1.5vw; height: 34vh; max-width: 22vw; object-position: left bottom; }
   #terco-id { bottom: 1.5vh; right: 1.5vw; height: 36vh; max-width: 22vw; object-position: right bottom; }
-  body.terco #canto-ie, body.terco #canto-id { display: none !important; }
+  body.terco:not(.terco-esq) #canto-ie, body.terco:not(.terco-esq) #canto-id { display: none !important; }
+  /* (MAT-0032) desenho do terço à esquerda: sem Nossa Senhora; a imagem da direita do layout da celebração continua */
+  body.terco.terco-esq #canto-ie, body.terco.terco-esq #terco-ie { display: none !important; }
+  body.terco-esq #terco-id { right: auto; left: 1.5vw; object-position: left bottom; }
+  /* (MAT-0032) slide padrão do terço: o número grande ("3ª") e o nome da oração embaixo */
+  #texto .num-terco { display: block; font-size: 2.6em; line-height: 1; font-weight: 700; }
+  #texto .nome-terco { display: block; font-size: .8em; margin-top: .15em; opacity: .9; }
   /* (1.9.9) slides de evento e de campanha: a arte já vem pronta, sem as imagens dos cantos por cima */
   body.sem-cantos .canto { display: none !important; }
   body.terco #texto .contas { display: none; }     /* a dezena já aparece no desenho do terço */
@@ -242,6 +248,13 @@ function htmlSlide(s) {
   if (s.img && s.layout === 'capa') return htmlCapa(s);
   if (s.versos) {
     return acabamento(s.versos.map(v => (cfg.numerarVersos !== false ? `<sup>${esc(v.n)}</sup>` : '') + esc(v.t)).join(' '));
+  }
+  // (MAT-0032) terço, "slide padrão": o número da conta bem grande e o nome da oração embaixo (as contas, se não houver o desenho)
+  if (s.numeroTerco) {
+    const [num, ...nome] = String(s.texto || '').split('\n');
+    const contas = s.contas ? `<span class="contas">${Array.from({ length: +s.contas.total || 0 }, (_, k) =>
+      `<span class="conta ${k + 1 < s.contas.atual ? 'feita' : k + 1 === +s.contas.atual ? 'agora' : ''}"></span>`).join('')}</span>` : '';
+    return `<span class="num-terco">${esc(num)}</span><span class="nome-terco">${esc(nome.join(' '))}</span>${contas}`;
   }
   // A partir da linha que começa com "—" (resposta do povo), o resto do slide fica em negrito.
   // Letra de quem fala no começo da linha (P., T., L., C., D. — vem do folheto): colorida; T. = povo (negrito), as outras não.
@@ -587,6 +600,7 @@ function aplicarFundo() {
 function desenharTerco() {
   const t = !!slide?.terco && cfg.tercoCantos !== false && !document.body.classList.contains('camera') && !GUIAS;
   document.body.classList.toggle('terco', t);
+  document.body.classList.toggle('terco-esq', t && cfg.tercoLado === 'esquerda');      // (MAT-0032)
   const e = $('terco-ie'), d = $('terco-id');
   e.classList.toggle('on', t); d.classList.toggle('on', t);
   if (!t) { e.removeAttribute('src'); d.removeAttribute('src'); return; }

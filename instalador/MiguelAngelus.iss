@@ -7,7 +7,7 @@
 ;   nem ao instalar uma versão nova por cima.
 
 #define Nome "MiguelAngelus"
-#define Versao "1.9.30"
+#define Versao "1.9.31"
 #define Editor "Paróquia São José Operário — PASCOM"
 
 [Setup]

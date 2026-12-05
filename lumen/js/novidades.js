@@ -5,6 +5,14 @@
  * A versão mais nova fica em cima. Ao gerar uma versão nova, acrescente a entrada dela aqui.
  */
 const NOVIDADES = [
+  { versao: '1.9.31', data: '2026-12-04', itens: [
+    '📿 Terço dos Homens (pedido do Thiago, da São José Operário): nova versão pronta em Ajustes → 📿 Terço. É o terço tradicional, com os mistérios do dia e a oração de Fátima; nas 3 Ave-Marias do começo, antes de cada uma, vem o versículo do Ângelus ("O Anjo do Senhor anunciou a Maria…", "Eis aqui a serva do Senhor…", "E o Verbo se fez carne…"). No fim, depois do sinal da cruz, um slide com o lema do movimento: "Homens de joelhos, famílias de pé!" (está também na História deste terço).',
+    '🗓 Terço na Agenda com a versão: ao cadastrar uma celebração do tipo Terço (ex.: toda sexta, 20:00), escolha a "Versão do terço" (Terço dos Homens, Misericórdia…). O roteiro já nasce montado nessa versão.',
+    '🔢 Ave-Marias só com o número: no item do terço, "Ave-Marias no telão" → "Slide padrão (só o número)" mostra "3ª Ave-Maria" bem grande, com as contas acendendo; "Slide específico (a oração inteira)" é o de sempre. Vale para o terço inteiro, inclusive as 3 Ave-Marias do começo.',
+    '📿 Desenho do terço à esquerda: em Ajustes → 📿 Terço (ou no item do terço), "Desenho do terço" → "à esquerda, com o layout da celebração na tela" põe o desenho escolhido (redondo, coração…) no canto de baixo à esquerda e mantém a imagem da direita da celebração.',
+    '🌅 Missas da semana (sem folheto): o roteiro agora começa com a Abertura (o nome do dia litúrgico e a data, no layout da celebração) e já traz o item "Comentário inicial" para a equipe escrever. Os roteiros da semana já montados, de hoje em diante, ganharam os dois.',
+    '✝ Saudação nas Missas da semana: no item da Saudação, escolha a fórmula (ex.: Saudação B) e marque "📌 Usar nas Missas da semana". Os roteiros da semana passam a vir com ela. Para ter o texto sem digitar: ✎ Editar texto → "📄 Trazer do folheto" copia a saudação de um folheto de domingo que a paróquia já importou.',
+  ] },
   { versao: '1.9.30', data: '2026-12-03', itens: [
     '☁ Ao fechar o programa (pedido do Luciano): na janela "Fechar o MiguelAngelus" há a caixinha "Lembrar minha escolha e não perguntar mais neste computador" — marque e clique em "Sincronizar e fechar" ou "Fechar sem sincronizar". Para mudar depois: Ajustes → Sincronização → "Ao fechar o programa" (Perguntar / Sempre sincronizar / Sempre fechar sem sincronizar). Com o Google Drive desconectado, o programa fecha direto, sem perguntar.',
   ] },
