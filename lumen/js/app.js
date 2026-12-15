@@ -388,7 +388,7 @@ function capacidadeAuto() {
 
 // Um trecho formatado (refrão em <b>…</b>, cor, tamanho) dividido em vários slides: cada slide fecha no fim o que ficou
 // aberto e o seguinte reabre — senão o 1º slide fica com a marca sem fechar e o 2º com a de fechar sobrando
-const RX_MARCA = /<(\/?)(b|i|u|g|gg|pq|vermelho|dourado|azul|verde|roxo|branco|preto)>/gi;
+const RX_MARCA = /<(\/?)(b|i|u|g|gg|pq|vermelho|dourado|azul|verde|roxo|branco|preto|todos)>/gi;
 function equilibrarMarcas(textos) {
   let abertas = [];
   return textos.map(t => {
@@ -1854,6 +1854,7 @@ function renderCabecalho() {
              <select data-campo="layout" class="estreito">${LAYOUTS_IMG.map(([v, n]) => `<option value="${v}" ${v === lay ? 'selected' : ''}>${n}</option>`).join('')}</select>
              <button data-cmd="escolherImg">🖼 ${it.imagem ? 'Trocar imagem…' : 'Escolher imagem…'}</button>
              ${it.imagem ? '<button data-cmd="tirarImg" class="perigo">Remover imagem</button>' : ''}
+             ${it.abertura && typeof ilustracoesPasta === 'function' && ilustracoesPasta() ? '<button data-cmd="ilustracaoStudio" title="(MAT-0056) Procura na pasta do Clara Studio a ilustração com a data deste roteiro">🎨 Ilustração do Studio</button>' : ''}
              ${lay === 'fundo' ? `<label class="check" title="Escurece a imagem para o texto aparecer bem">Escurecer <input type="range" data-campo="escurecer" min="0" max="85" value="${+(it.escurecer ?? 45)}" style="width:110px"></label>` : ''}</div>
            <div class="cab-img">
              <div class="cab-img-prev" data-cmd="escolherImg" title="Clique para escolher; também dá para colar (Ctrl+V) ou arrastar">
@@ -3458,8 +3459,10 @@ function ligarEventos() {
       abrirEditorOracao(null, o => { it.oracaoId = o.id; if (S.atual.rIdx >= 0) salvarRoteiro(); });
     } else if (cmd === 'escolherImg') {
       $('#arqImgSlide').click();
+    } else if (cmd === 'ilustracaoStudio') {
+      usarIlustracaoStudioNoItem().catch(e => toast(e.message));
     } else if (cmd === 'tirarImg') {
-      it.imagem = '';
+      it.imagem = ''; delete it.imagemStudio;
       if (S.atual.rIdx >= 0) { salvarRoteiro(); renderRoteiroLista(); }
       atualizarSlides();
       renderCabecalho();

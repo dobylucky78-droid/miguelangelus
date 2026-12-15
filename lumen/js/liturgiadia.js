@@ -605,7 +605,7 @@ async function montarRoteirosDaLiturgia() {
   const usarBib = $('#litBib')?.checked !== false && typeof aplicarBiblioteca === 'function';
   let nBib = 0;
   const comBib = rot => { if (usarBib) try { nBib = Math.max(nBib, aplicarBiblioteca(rot, { substituir: true }).length); } catch (e) { console.warn('biblioteca', e); } };
-  let primeiro = null, n = 0;
+  let primeiro = null, n = 0, nIl = 0;
   if (!LitDia.ocs.length) {
     const { cel } = opsCel.length ? await celebracaoParaRoteiro(null, d) : { cel: null };
     if (cel) usadas.add(cel);
@@ -618,6 +618,7 @@ async function montarRoteirosDaLiturgia() {
     marcarLiturgia(rot, r);
     comCel(rot, cel);                                // a cor da celebração escolhida vence a da página
     if (!domingo) prepararMissaDaSemana(rot, d);     // (MAT-0033) abertura e comentário inicial
+    if (!domingo && typeof aplicarIlustracaoStudio === 'function') { const il = await aplicarIlustracaoStudio(rot); if (il) nIl++; }   // (MAT-0056)
     S.roteiros.push(rot); await DB.salvar('roteiros', rot);
     primeiro = rot; n = 1;
   }
@@ -632,6 +633,7 @@ async function montarRoteirosDaLiturgia() {
     marcarLiturgia(rot, r);
     comCel(rot, cel);
     if (!domingo) prepararMissaDaSemana(rot, d);     // (MAT-0033) abertura e comentário inicial
+    if (!domingo && typeof aplicarIlustracaoStudio === 'function') { const il = await aplicarIlustracaoStudio(rot); if (il) nIl++; }   // (MAT-0056)
     await DB.salvar('roteiros', rot);
     primeiro ||= rot; n++;
   }
@@ -640,7 +642,7 @@ async function montarRoteirosDaLiturgia() {
   const ro = primeiro?.itens || [], itOE = ro.find(i => i.tipo === 'eucaristica'), itPref = ro.find(i => i.tipo === 'prefacio');
   const faltam = comOE2 ? [itPref?.prefId, itOE?.oeId].filter(id => id && !temTexto(id)).map(nomeEuc) : [];
   toast(`${n} roteiro(s) montado(s) com a liturgia de ${dataCurta(d)}.` + (mems.length ? ` Com as orações de: ${mems.map(c => c.liturgia).join('; ')} (${[...usadas].some(c => c.principal) ? 'onde foi escolhida; as outras com as do dia' : 'em todas'}).` : '') +
-    (avisoCel ? ` (${avisoCel}.)` : '') + (nBib ? ` 📚 ${nBib} texto(s) guardado(s) pela paróquia.` : '') + (faltam.length ? ` Cadastre no catálogo (✝) o texto de: ${faltam.join(' e ')}.` : ''));
+    (avisoCel ? ` (${avisoCel}.)` : '') + (nIl ? ` 🎨 Ilustração do Studio na abertura.` : '') + (nBib ? ` 📚 ${nBib} texto(s) guardado(s) pela paróquia.` : '') + (faltam.length ? ` Cadastre no catálogo (✝) o texto de: ${faltam.join(' e ')}.` : ''));
 }
 
 // Título em CAIXA ALTA (Paulus) vira "Só a primeira maiúscula"; o da API já vem escrito normalmente

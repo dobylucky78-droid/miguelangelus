@@ -578,6 +578,46 @@ namespace MiguelAngelus
                         }
                         return;
                     }
+                    // ----- (MAT-0056) ilustrações do dia feitas no Clara Studio, para a Abertura das Missas da semana -----
+                    case "ilustracaoEscolherPasta":
+                        using (var d = new FolderBrowserDialog { Description = "Pasta das ilustrações do Clara Studio (a pasta Imagens do Studio)", ShowNewFolderButton = false })
+                        {
+                            var atual = m.TryGetValue("atual", out var at) ? Convert.ToString(at) : "";
+                            if (!string.IsNullOrEmpty(atual) && Directory.Exists(atual)) d.SelectedPath = atual;
+                            Responder(id, new { ok = true, pasta = d.ShowDialog(this) == DialogResult.OK ? d.SelectedPath : null });
+                        }
+                        return;
+                    case "ilustracaoSugerir":
+                    {
+                        // a pasta de trabalho do Studio está nos ajustes dele; sem eles, o padrão (Vídeos\Clara Studio)
+                        string trab = null;
+                        try
+                        {
+                            var aj = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ClaraStudio", "ajustes.json");
+                            var mt = File.Exists(aj) ? System.Text.RegularExpressions.Regex.Match(File.ReadAllText(aj), "\"PastaTrabalho\"\\s*:\\s*\"((?:[^\"\\\\]|\\\\.)*)\"") : null;
+                            if (mt != null && mt.Success) trab = System.Text.RegularExpressions.Regex.Unescape(mt.Groups[1].Value);
+                        }
+                        catch { }
+                        trab ??= Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyVideos), "Clara Studio");
+                        var sug = Path.Combine(trab, "Imagens");
+                        Responder(id, new { ok = true, pasta = Directory.Exists(sug) ? sug : null }); return;
+                    }
+                    case "ilustracaoBuscar":
+                    {
+                        // "Ilustração AAAA-MM-DD – tema.png" (vertical, Capa do folheto) vence "Abertura AAAA-MM-DD – tema.png" (16:9)
+                        var pasta = Convert.ToString(m["pasta"]); var dia = Convert.ToString(m["data"]);
+                        if (string.IsNullOrWhiteSpace(pasta) || !Directory.Exists(pasta) || !System.Text.RegularExpressions.Regex.IsMatch(dia ?? "", @"^\d{4}-\d{2}-\d{2}$"))
+                        { Responder(id, new { ok = true, achou = false }); return; }
+                        var ext = new[] { ".png", ".jpg", ".jpeg", ".webp" };
+                        var arqs = new DirectoryInfo(pasta).GetFiles().Where(f => ext.Contains(f.Extension.ToLowerInvariant()) && f.Length < 40_000_000).ToList();
+                        FileInfo Achar(string prefixo) => arqs.Where(f => f.Name.StartsWith(prefixo + " " + dia, StringComparison.OrdinalIgnoreCase)).OrderByDescending(f => f.LastWriteTime).FirstOrDefault();
+                        var fi = Achar("Ilustração"); var tipoIl = "ilustracao";
+                        if (fi == null) { fi = Achar("Abertura"); tipoIl = "abertura"; }
+                        if (fi == null) { Responder(id, new { ok = true, achou = false }); return; }
+                        var tema = System.Text.RegularExpressions.Regex.Replace(Path.GetFileNameWithoutExtension(fi.Name), @"^\S+\s+\d{4}-\d{2}-\d{2}\s*[–-]?\s*", "");
+                        var mime = fi.Extension.ToLowerInvariant() switch { ".jpg" or ".jpeg" => "image/jpeg", ".webp" => "image/webp", _ => "image/png" };
+                        Responder(id, new { ok = true, achou = true, nome = fi.Name, tipoIl, tema, mime, base64 = Convert.ToBase64String(File.ReadAllBytes(fi.FullName)) }); return;
+                    }
                     // ----- (1.8.10 / Secretaria) imagens dos avisos de uma celebração (para o Holyrics) -----
                     case "imagensEscolherPasta":
                         using (var d = new FolderBrowserDialog { Description = "Pasta onde salvar as imagens dos avisos (ex.: a pasta image do Holyrics)", ShowNewFolderButton = true })

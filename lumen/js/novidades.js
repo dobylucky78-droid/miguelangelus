@@ -5,6 +5,11 @@
  * A versão mais nova fica em cima. Ao gerar uma versão nova, acrescente a entrada dela aqui.
  */
 const NOVIDADES = [
+  { versao: '1.9.32', data: '2026-12-14', itens: [
+    '🎨 Ilustração do Clara Studio na Abertura das Missas da semana: em Ajustes → 🎨 Ilustrações do Studio, clique em "Usar a pasta do Studio" (ou "Escolher pasta…"). Ao montar as Missas da semana pela Liturgia do dia, a Abertura já vem com a ilustração da data: "Ilustração AAAA-MM-DD …" (vertical) entra no layout Capa do folheto; "Abertura AAAA-MM-DD …" (16:9) entra como Só a imagem. Nunca troca uma imagem escolhida à mão; no item da Abertura, o botão 🎨 Ilustração do Studio busca de novo. Sem pasta escolhida, fica desligado.',
+    '🟡 Cor "Todos" na paleta (pedido do Luciano): selecione o texto que todos dizem juntos e clique em "Todos" na paleta de cores. No telão sai em negrito na cor das respostas do povo, também no celular e na impressão.',
+    '🔇 Correção: ao sair do Mudo, o telão não mostra mais por um instante o slide anterior (o "flash"); já aparece o slide novo.',
+  ] },
   { versao: '1.9.31', data: '2026-12-04', itens: [
     '📿 Terço dos Homens (pedido do Thiago, da São José Operário): nova versão pronta em Ajustes → 📿 Terço. É o terço tradicional, com os mistérios do dia e a oração de Fátima; nas 3 Ave-Marias do começo, antes de cada uma, vem o versículo do Ângelus ("O Anjo do Senhor anunciou a Maria…", "Eis aqui a serva do Senhor…", "E o Verbo se fez carne…"). No fim, depois do sinal da cruz, um slide com o lema do movimento: "Homens de joelhos, famílias de pé!" (está também na História deste terço).',
     '🗓 Terço na Agenda com a versão: ao cadastrar uma celebração do tipo Terço (ex.: toda sexta, 20:00), escolha a "Versão do terço" (Terço dos Homens, Misericórdia…). O roteiro já nasce montado nessa versão.',

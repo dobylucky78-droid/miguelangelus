@@ -81,6 +81,7 @@ function htmlImpressao(r, modelo) {
     .txt .quem { color: #b01c1c; }
     font.m-vermelho { color: #c8102e; } font.m-dourado { color: #9a6b00; } font.m-azul { color: #1d5fb0; } font.m-verde { color: #2e7d32; }
     font.m-roxo { color: #6a2c91; } font.m-branco, font.m-preto { color: inherit; }
+    font.m-todos { color: #9a6b00; font-weight: 700; }
     big.m-g { font-size: 1.2em; } big.m-gg { font-size: 1.45em; font-weight: 700; } small.m-pq { font-size: .8em; }
     pre.cifra { margin: 6px 0 0 26px; font: 10pt/1.25 Consolas, "Courier New", monospace; white-space: pre-wrap; }
     footer { margin-top: 10px; font: 8pt "Segoe UI", Arial, sans-serif; color: #999; text-align: right; }

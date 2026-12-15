@@ -39,12 +39,15 @@ $instalador = Join-Path $PSScriptRoot $nomeInstalador
 Assinar $instalador
 
 # 4) cópias
-$mesa = Split-Path $raiz -Parent
+# Projeto MiguelAngelus\MiguelAngelus\Instaladores (a pasta acima de Lumen)
+$proj = Split-Path $raiz -Parent
+$mesa = Join-Path $proj 'MiguelAngelus\Instaladores'
+New-Item -ItemType Directory -Force $mesa | Out-Null
 Copy-Item $instalador (Join-Path $mesa $nomeInstalador) -Force
 # cópia com nome fixo, para anexar também na versão do GitHub: assim o link
 # https://github.com/dobylucky78-droid/miguelangelus/releases/latest/download/Instalar-MiguelAngelus.exe
 # sempre baixa a versão mais nova (a atualização automática pega qualquer .exe anexado; são o mesmo arquivo)
 Copy-Item $instalador (Join-Path $mesa 'Instalar-MiguelAngelus.exe') -Force
-$pendrive = Join-Path $mesa 'Pendrive MiguelAngelus'
+$pendrive = Join-Path $proj 'Pendrive MiguelAngelus'
 if (Test-Path $pendrive) { Copy-Item $instalador (Join-Path $pendrive $nomeInstalador) -Force }
 Write-Host "Pronto: $nomeInstalador assinado por $assinante"

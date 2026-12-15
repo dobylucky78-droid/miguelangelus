@@ -25,7 +25,7 @@
     </div>
     <div class="splash-info">
       <div class="splash-gratis"><b>Gratuito · uso livre</b></div>
-      <div data-versao>Versão 1.9.31</div>
+      <div data-versao>Versão 1.9.32</div>
       <div>© 2026</div>
       <div><b>PASCOM</b></div>
       <div><b>São José Operário Ilha</b></div>
@@ -487,11 +487,24 @@ if (SECRETARIA) {
         <button type="button" data-ajsec="ndi">📡 Transmissão (OBS)</button>
         <button type="button" data-ajsec="celular">📱 Controle pelo celular</button>
         <button type="button" data-ajsec="joystick">🎮 Joysticks</button>
+        <button type="button" data-ajsec="ilustracoes">🎨 Ilustrações do Studio</button>
         <button type="button" data-ajsec="sync">☁ Sincronização</button>
         <button type="button" data-ajsec="backup">💾 Backup</button>
       </nav>
 
       <div class="ajustes-paineis">
+        <section data-ajpainel="ilustracoes">
+          <h3>🎨 Ilustrações do Clara Studio</h3>
+          <p class="sutil pequeno">Nas <b>Missas da semana</b> (Liturgia do dia, sem folheto), a <b>Abertura</b> pode vir com a ilustração do dia feita no Clara Studio. Ao montar o roteiro, o MiguelAngelus procura nesta pasta um arquivo com a data da celebração: <b>"Ilustração AAAA-MM-DD …"</b> (vertical, entra com o layout <i>Capa do folheto</i>) ou <b>"Abertura AAAA-MM-DD …"</b> (16:9, entra como <i>Só a imagem</i>). Nunca troca uma imagem que você escolheu à mão; no item da Abertura, o botão <b>🎨 Ilustração do Studio</b> busca de novo.</p>
+          <div class="campo">Pasta das ilustrações <b id="ilPasta" style="word-break:break-all"></b></div>
+          <span class="linha" style="gap:6px;flex-wrap:wrap">
+            <button type="button" id="ilSugerir" title="Usa a pasta Imagens do Clara Studio instalado neste computador">🎨 Usar a pasta do Studio</button>
+            <button type="button" id="ilEscolher">📂 Escolher pasta…</button>
+            <button type="button" id="ilDesligar" class="perigo">Desligar</button></span>
+          <p id="ilSoApp" class="sutil pequeno" hidden>Só no programa instalado (MiguelAngelus.exe), não no navegador.</p>
+          <p class="sutil pequeno">Vale só neste computador. Sem pasta escolhida, fica desligado.</p>
+        </section>
+
         <section data-ajpainel="app">
           <h3>🖥️ Aparência do app</h3>
           <label class="campo">Cores desta tela (a do operador)
@@ -1709,6 +1722,7 @@ if (SECRETARIA) {
 <script src="js/eucaristia.js"></script>
 <script src="js/assistente.js"></script>
 <script src="js/liturgiadia.js"></script>
+<script src="js/ilustracoes.js"></script>
 <script src="js/avisos.js"></script>
 <script src="js/avisosparoquiais.js"></script>
 <script src="js/impressao.js"></script>
