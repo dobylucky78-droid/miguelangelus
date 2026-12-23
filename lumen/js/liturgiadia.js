@@ -321,6 +321,12 @@ function itensDaLiturgia(r, domingo, comOE2, ora, d = new Date()) {
     itens.splice(achar(ehKyrie) + 1, 0, novo);
   }
   if (domingo && !r.creio) { const c = achar(i => i.parte === 'creio-niceno'); if (c >= 0) itens.splice(c, 1); }
+  // (1.9.33) 📌 Creio padrão da paróquia (Niceno, Apóstolos sempre, ou Apóstolos na Quaresma e no Tempo Pascal)
+  if (typeof creioPadraoPara === 'function') {
+    let tt = ''; try { tt = Liturgia.info(d).tituloTempo || ''; } catch (_) {}
+    const pc = creioPadraoPara(tt), c = achar(i => i.tipo === 'ordinario' && /^creio-/.test(i.parte || ''));
+    if (pc && c >= 0) itens[c].parte = pc;
+  }
   // (1.8.10) domingos do Advento e da Quaresma: sem Glória (a Paulus não marca "glória" neles)
   if (domingo && !r.gloria) { const g = achar(i => i.momento === 'Glória'); if (g >= 0) itens.splice(g, 1); }
 

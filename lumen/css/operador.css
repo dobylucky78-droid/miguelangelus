@@ -667,6 +667,14 @@ big.m-g { font-size: 1.3em; } big.m-gg { font-size: 1.7em; } small.m-pq { font-s
 .euc-it.sel { background: var(--painel2); border-color: var(--acento); }
 .euc-it .tit { flex: 1; min-width: 0; }
 .euc-it button { padding: 1px 8px; }
+/* (1.9.33, print de 20/11) as etiquetas (p. 554, ⛔ não hoje…) apertavam o nome ("Oração Euc… IV" quebrado palavra por
+   palavra): o nome e o ✎ ficam na 1ª linha e as etiquetas descem para a 2ª, alinhadas com o nome */
+.euc-it { flex-wrap: wrap; row-gap: 3px; }
+.euc-it > .euc-status { order: 0; }
+.euc-it > .tit { order: 1; flex: 1 1 calc(100% - 80px); }
+.euc-it > button { order: 2; }
+.euc-it > .tag { order: 3; }
+.euc-it > .tit + .tag { margin-left: 26px; }
 .euc-status { width: 18px; text-align: center; color: var(--sutil); font-weight: 700; }
 .euc-status.ok { color: var(--ok); }
 .euc-sug { color: var(--acento-claro); }
@@ -684,6 +692,9 @@ big.m-g { font-size: 1.3em; } big.m-gg { font-size: 1.7em; } small.m-pq { font-s
 .tag.euc-pag { background: var(--painel2); color: var(--texto); border: 1px solid var(--borda, #555); font-variant-numeric: tabular-nums; }
 .euc-edicao { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; }
 .euc-edicao input { font-size: 12px; padding: 2px 6px; }
+/* (1.9.33, print de 20/11) o nome da edição cortava "modelo padrão": o campo cresce com o texto */
+.euc-edicao { max-width: 100%; }
+.euc-edicao input { field-sizing: content; min-width: 18ch; max-width: 100%; }
 .euc-missal { gap: 12px; align-items: flex-end; }
 .euc-missal label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
 .euc-missal label.cresce { flex: 1; }

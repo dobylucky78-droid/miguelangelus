@@ -215,14 +215,20 @@ function linhasFitilhos() {
     falta: 'anote a página ↓', conf: !f.dia && chDia && aConferir(chDia) });
   // (MAT-0022) Ato Penitencial na 3ª fórmula livre ou cantada: a rubrica fica nas p. 435–436 (3ª edição)
   const ap3 = (r?.itens || []).some(x => typeof atoNaTerceira === 'function' && atoNaTerceira(x) && (x.tipo === 'canto' || x.formula === '3-livre'));
-  L.push({ parte: 'Rito da Missa', pag: pp('mr-inicio').pag, det: 'Ritos iniciais' + (ap3 ? ' · Ato Penitencial: 3ª fórmula livre ou cantada (p. 435–436 na 3ª edição)' : ''), conf: aConferir('mr-inicio') });
+  // (1.9.33, Luciano 24/11) a saudação do roteiro (escolhida ou reconhecida no folheto): C a H e a do bispo ficam em outra página
+  const foS = typeof saudacaoDoRoteiro === 'function' ? Ordinario.formulaDe('saudacao', saudacaoDoRoteiro(r)) : null;
+  const pS = foS?.id && foS.pag && foS.pag !== 'mr-inicio' ? pp(foS.pag).pag : '';
+  const saud = foS?.id ? ' · ' + foS.nome.replace(/:\s*".*$/, '') + (pS ? ` (p. ${pS})` : '') : '';
+  L.push({ parte: 'Rito da Missa', pag: pp('mr-inicio').pag, det: 'Ritos iniciais' + saud + (ap3 ? ' · Ato Penitencial: 3ª fórmula livre ou cantada (p. 435–436 na 3ª edição)' : ''), conf: aConferir('mr-inicio') });
   if (oe && oe.pref !== 'livre' && (!prefId || prefId === oe.proprio))
     L.push({ parte: 'Prefácio', junto: true, det: 'Vem junto com a Oração Eucarística (prefácio próprio)' });
   else {
     const id = prefId || (regra.prefs.length === 1 ? regra.prefs[0] : null);
     L.push({ parte: 'Prefácio', pag: id ? pp(id).pag : '', det: id ? nomeEuc(id) + (prefId ? '' : ' (o do dia)') : `Escolha no roteiro (do dia: ${nomesPrefsRegra(regra)})`, falta: '—' });
   }
-  L.push({ parte: 'Oração Eucarística', pag: oeId ? pp(oeId).pag : '', det: oeId ? nomeEuc(oeId) : 'Escolha no roteiro (✝ catálogo)', falta: '—' });
+  const kMf = typeof misterioDoRoteiro === 'function' ? misterioDoRoteiro(r) : '';
+  const mf = kMf ? ` · Mistério da Fé: ${kMf}ª aclamação` : '';
+  L.push({ parte: 'Oração Eucarística', pag: oeId ? pp(oeId).pag : '', det: (oeId ? nomeEuc(oeId) : 'Escolha no roteiro (✝ catálogo)') + mf, falta: '—' });
   L.push({ parte: 'Rito da Comunhão', pag: pp('mr-comunhao').pag, det: 'Pai-Nosso e ritos da comunhão', conf: aConferir('mr-comunhao') });
   const [kB, nomeB, idB] = bencaoFim(bencaoDoRoteiro(r));
   L.push({ parte: 'Bênção final', pag: f.bencaoPag || pp(idB).pag, det: nomeB.replace(/ \(anote.*\)$/, '') + (['povo', 'solene'].includes(kB) && !f.bencaoPag ? ' (começo da seção; anote a página exata abaixo)' : ''),

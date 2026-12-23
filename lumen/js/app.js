@@ -803,8 +803,8 @@ function gerarSlidesBase(item) {
       if (item.intencoes) return dividir(item.texto).map(t => ({ texto: t, rodape: item.titulo || '', semCorrido: true }));
       let ts = dividir(item.texto);           // falas: prévia do editor das partes fixas (continua o negrito do povo)
       if (item.mf && ehTextoDeOE(item)) ts = trocarMisterioFe(ts, item.mf);   // (1.9.20) Oração Eucarística vinda do folheto
-      if (item.creio && ehTextoDeCreio(item) && Ordinario.parte(item.creio))      // (1.9.20) o outro Creio no lugar do texto do folheto
-        return continuarFalas(Ordinario.parte(item.creio).slides).map(t => ({ texto: t, rodape: item.titulo || '' }));
+      if (ehTextoDeCreio(item) && creioDoTexto(item) && Ordinario.parte(creioDoTexto(item)))      // (1.9.20) o outro Creio no lugar do texto do folheto (1.9.33: ou o padrão)
+        return continuarFalas(gestoDoCreio(Ordinario.parte(creioDoTexto(item)).slides, creioDoTexto(item), item, S.roteiro)).map(t => ({ texto: t, rodape: item.titulo || '' }));
       return (item.falas ? continuarFalas(ts) : ts).map(t => ({ texto: t, rodape: item.titulo || '' }));
     }
     case 'avisos':
@@ -840,7 +840,7 @@ function gerarSlidesBase(item) {
     case 'ordinario': {
       if (kyrieJaDito(item)) return [];
       const p = Ordinario.parte(item.parte, formulaDoItem(item));
-      return p ? continuarFalas(p.slides).map(t => ({ texto: t, rodape: p.titulo })) : [];
+      return p ? continuarFalas(gestoDoCreio(p.slides, item.parte, item, S.roteiro)).map(t => ({ texto: t, rodape: p.titulo })) : [];
     }
     case 'oracao': {
       const o = oracaoDe(item);
@@ -1718,17 +1718,94 @@ const avisoKyrie = it => kyrieNaTerceira(it) ? `<div class="cab-linha"><span cla
 // (1.9.20, pedido do usuário) Creio: Niceno-Constantinopolitano ou Símbolo dos Apóstolos, no próprio item.
 // Na Quaresma e no Tempo Pascal o Missal recomenda o Símbolo dos Apóstolos (a escolha continua livre).
 const CREIOS = [['creio-niceno', 'Niceno-Constantinopolitano'], ['creio-apostolico', 'Símbolo dos Apóstolos']];
+// (1.9.33, pedido de 23/12) 🙇 o gesto no Creio, como no Holyrics: uma linha de rubrica (vermelha, pequena) logo antes de
+// "e se encarnou" (Niceno) ou de "que foi concebido" (Apóstolos). No Natal e na Anunciação, no Niceno, todos se ajoelham.
+// Chavinha no item (it.gesto === false tira); vale também para o texto editado pela paróquia (procura a frase, não o slide).
+const natalOuAnunciacao = r => /-(12-2[45]|03-25)$/.test(r?.data || '');
+function rubricaDoCreio(id, r) {
+  if (id === 'creio-apostolico') return [/^\s*(T\.\s*)?que foi concebido/i, '(todos se inclinam até as palavras «Virgem Maria»)'];
+  if (id === 'creio-niceno') return [/^\s*(T\.\s*)?e se encarnou/i, natalOuAnunciacao(r)
+    ? '(todos se ajoelham até as palavras «e se fez homem»)' : '(todos se inclinam até as palavras «e se fez homem»)'];
+  return null;
+}
+function gestoDoCreio(slides, id, it, r) {
+  const g = it?.gesto !== false && rubricaDoCreio(id, r);
+  if (!g) return slides;
+  let feito = false;
+  return slides.map(s => {
+    if (feito) return s;
+    const ls = s.split('\n'), i = ls.findIndex(l => g[0].test(l));
+    if (i < 0) return s;
+    feito = true;
+    ls.splice(i, 0, `<vermelho><i><pq>${g[1]}</pq></i></vermelho>`);
+    return ls.join('\n');
+  });
+}
+const chaveGesto = (it, id) => {
+  const g = rubricaDoCreio(id, S.roteiro);
+  return g ? `<label class="chave-forma" title="Ligado: o telão mostra, em vermelho, o gesto do povo: ${esc(g[1])}. Desligado: só o texto do Creio."><input type="checkbox" data-campo="gesto" ${it.gesto !== false ? 'checked' : ''}><span class="trilho"></span> 🙇 Gesto</label>` : '';
+};
 const ehTextoDeCreio = it => it?.tipo === 'texto' && /^\s*(profiss[ãa]o de f[ée]|creio|s[íi]mbolo)/i.test(it.titulo || '');
+// (1.9.33, pedido de 23/11) 📌 Creio padrão da paróquia (S.config.creioPadrao): '' = como vier; 'niceno'; 'tempos' =
+// Símbolo dos Apóstolos na Quaresma e no Tempo Pascal (o que o Missal recomenda) e Niceno no resto; 'apostolos' = sempre.
+// Vale para os roteiros montados pela Liturgia do dia e para o Creio que vem no folheto, quando ninguém escolheu no item
+// (no folheto, "Como está no texto" desliga o padrão só naquele item).
+const PADROES_CREIO = [['', 'Sem padrão (como vier)'], ['niceno', 'Sempre o Niceno-Constantinopolitano'], ['tempos', 'Apóstolos na Quaresma e no Tempo Pascal (Niceno no resto)'], ['apostolos', 'Sempre o Símbolo dos Apóstolos']];
+const tempoPede = tt => /quaresma|p[áa]scoa|pascal/i.test(tt || '');
+function creioPadraoPara(tituloTempo) {
+  const p = S.config?.creioPadrao || '';
+  return p === 'apostolos' || (p === 'tempos' && tempoPede(tituloTempo)) ? 'creio-apostolico' : p === 'niceno' || p === 'tempos' ? 'creio-niceno' : '';
+}
+const creioPadraoDoRoteiro = r => { let tt = ''; try { tt = litCompleta(r)?.tituloTempo || ''; } catch (_) {} return creioPadraoPara(tt); };
+// o Creio que vai no telão num item de texto do folheto: o escolhido, ou o padrão da paróquia; '' = o texto como veio
+const creioDoTexto = it => it.creio === 'texto' ? '' : it.creio || creioPadraoDoRoteiro(S.roteiro);
 function selCreio(campo, sel, comoVeio) {
   let rec = '';
-  try { if (/quaresma|p[áa]scoa|pascal/i.test(litCompleta(S.roteiro)?.tituloTempo || '')) rec = 'creio-apostolico'; } catch (_) {}
+  try { if (tempoPede(litCompleta(S.roteiro)?.tituloTempo)) rec = 'creio-apostolico'; } catch (_) {}
+  const pad = comoVeio ? creioPadraoDoRoteiro(S.roteiro) : '';
+  const nomePad = pad ? CREIOS.find(c => c[0] === pad)?.[1] : '';
   return `<label class="check" title="Qual Creio vai no telão${rec ? '. Neste tempo o Missal recomenda o Símbolo dos Apóstolos' : ''}">Creio <select data-campo="${campo}" class="estreito">
-    ${comoVeio ? `<option value="" ${!sel ? 'selected' : ''}>Como está no texto</option>` : ''}
-    ${CREIOS.map(([id, nome]) => `<option value="${id}" ${id === sel ? 'selected' : ''}>${nome}${id === rec ? ' (recomendado neste tempo)' : ''}</option>`).join('')}</select></label>`;
+    ${comoVeio ? (pad ? `<option value="" ${!sel ? 'selected' : ''}>📌 Padrão: ${nomePad}</option><option value="texto" ${sel === 'texto' ? 'selected' : ''}>Como está no texto</option>`
+      : `<option value="" ${!sel || sel === 'texto' ? 'selected' : ''}>Como está no texto</option>`) : ''}
+    ${CREIOS.map(([id, nome]) => `<option value="${id}" ${id === sel ? 'selected' : ''}>${nome}${id === rec ? ' (recomendado neste tempo)' : ''}</option>`).join('')}</select></label>
+    <label class="check" title="📌 Padrão da paróquia: vale para os roteiros montados pela Liturgia do dia e para o Creio do folheto quando ninguém escolheu no item">📌 <select data-creiopadrao class="estreito">
+    ${PADROES_CREIO.map(([v, n]) => `<option value="${v}" ${v === (S.config?.creioPadrao || '') ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`;
 }
+document.addEventListener('change', e => {
+  const s = e.target.closest?.('[data-creiopadrao]');
+  if (!s) return;
+  S.config.creioPadrao = s.value; salvarConfig();
+  renderRoteiroLista(); atualizarSlides(); renderCabecalho();
+  toast(s.value ? `📌 Creio padrão: ${PADROES_CREIO.find(p => p[0] === s.value)[1]}. Vale para o Creio do folheto (sem escolha no item) e para os roteiros que forem montados pela Liturgia do dia.` : '📌 Sem Creio padrão: o do folheto fica como veio.');
+});
 const RX_MF = /mist[ée]rio da f[ée]/i;
 // item de texto com a Oração Eucarística (roteiros montados pelo folheto)
 const ehTextoDeOE = it => it?.tipo === 'texto' && /ora[çc][ãa]o eucar[íi]stica/i.test(it.titulo || '') && RX_MF.test(it.texto || '');
+// (1.9.33, Luciano 24/11) qual aclamação está no texto (folheto ou catálogo): só o começo de cada uma; '' = nenhuma ou as três
+const SINAIS_MF = [['1', /anunciamos,? senhor,? a vossa morte/], ['2', /todas as vezes que comemos/], ['3', /salvador do mundo/]];
+function misterioDoTexto(t) {
+  // só o trecho da aclamação: da linha "Mistério da fé" até a próxima fala do padre (o resto da Oração não conta)
+  const L = String(t || '').split('\n'), trecho = [];
+  let dentro = false;
+  for (const l of L) {
+    if (RX_MF.test(l)) dentro = true;
+    else if (dentro && /^\s*P\.\s/.test(l)) dentro = false;
+    if (dentro) trecho.push(l);
+  }
+  const s = trecho.join(' ').toLowerCase().replace(/\s+/g, ' ');
+  const a = SINAIS_MF.filter(([, rx]) => rx.test(s)).map(x => x[0]);
+  return a.length === 1 ? a[0] : '';
+}
+const rotuloMf = t => { const k = misterioDoTexto(t); return 'Como está no texto' + (k ? ` (veio a ${k}ª)` : ''); };
+// o Mistério da Fé do roteiro: o escolhido ou, se ninguém escolheu, o que veio no texto da Oração Eucarística
+function misterioDoRoteiro(r) {
+  for (const it of r?.itens || []) {
+    if (ehTextoDeOE(it)) return it.mf || misterioDoTexto(it.texto);
+    if (it.tipo === 'eucaristica') return it.mf || misterioDoTexto(Euc.dados.textos[it.oeId]?.texto);
+    if (it.tipo === 'ordinario' && it.parte === 'misterio-fe') return it.formula || '';
+  }
+  return '';
+}
 function trocarMisterioFe(blocos, mf) {
   const nova = mf ? Ordinario.parte('misterio-fe', mf) : null;
   if (!nova?.formula) return blocos;
@@ -1828,8 +1905,9 @@ function renderCabecalho() {
       h = `<div class="cab-linha"><span class="tag t-texto">Texto</span>
              <input data-campo="titulo" value="${esc(it.titulo)}" placeholder="Título (aparece no rodapé)">
              ${it.formas ? `<label class="chave-forma" title="Esta leitura tem forma breve. Desligado: a completa (padrão). Ligado: a breve — título e texto trocam juntos."><input type="checkbox" data-campo="breve" ${it.breve ? 'checked' : ''}><span class="trilho"></span> Forma breve</label>` : ''}
-             ${ehTextoDeCreio(it) ? selCreio('creio', it.creio, true) : ''}
-             ${ehTextoDeOE(it) ? `<label class="check" title="(1.9.20) Qual aclamação depois da consagração vai no telão">Mistério da Fé <select data-campo="mf" class="estreito">${opcoesFormula('misterio-fe', it.mf, 'Como está no texto')}</select></label>` : ''}
+             ${ehTextoDeCreio(it) ? selCreio('creio', it.creio, true) + (creioDoTexto(it) ? chaveGesto(it, creioDoTexto(it)) : '') : ''}
+             ${ehTextoDeSaudacao(it) ? tagSaudacao(it.texto) : ''}
+             ${ehTextoDeOE(it) ? `<label class="check" title="(1.9.20) Qual aclamação depois da consagração vai no telão">Mistério da Fé <select data-campo="mf" class="estreito">${opcoesFormula('misterio-fe', it.mf, rotuloMf(it.texto))}</select></label>` : ''}
              ${it.intencoes && Agenda.dados.paroquia?.intencoesTelao && !SECRETARIA ? `<button data-cmd="intencoesSec" title="Traz as intenções que a Secretaria lançou para a Missa deste roteiro (só o tipo e a intenção)">🕯 Trazer da Secretaria</button>` : ''}</div>
            <textarea data-campo="texto" rows="5" placeholder="${it.antifona ? 'Cole aqui a antífona do Missal (ou do folheto), com a referência no fim, ex.: (Sl 104,3s).'
              : it.intencoes ? 'Uma intenção por linha, ex.:&#10;Pelas almas de João da Silva e Maria de Souza&#10;Em ação de graças pelos 50 anos de casamento de José e Ana&#10;(linha em branco: começa outro slide)'
@@ -1869,7 +1947,7 @@ function renderCabecalho() {
       // (1.9.20) fórmulas do Missal: saudação, Mistério da Fé e bênção final
       const selF = Ordinario.formulas(it.parte)
         ? `<select data-campo="formula" class="estreito" title="Qual fórmula do Missal vai no telão${it.parte === 'bencao-final' ? ' (é a mesma bênção dos fitilhos da 💡 Dica)' : ''}">${opcoesFormula(it.parte, fSel)}</select>`
-        : CREIOS.some(([id]) => id === it.parte) ? selCreio('parte', it.parte) : '';
+        : CREIOS.some(([id]) => id === it.parte) ? selCreio('parte', it.parte) + chaveGesto(it, it.parte) : '';
       const aviso = p?.falta ? `<div class="cab-linha"><span class="sutil pequeno">⚠ O MiguelAngelus não traz o texto desta fórmula. Clique em <b>✎ Editar texto</b> e copie do Missal uma vez: fica guardado só nos computadores da paróquia. ${it.parte === 'ato-penitencial' ? 'Dá para trazer todas as fórmulas de uma vez de um arquivo .txt (📄 dentro do ✎ Editar texto). ' : ''}Até lá, o telão mostra ${it.parte === 'saudacao' ? 'só o sinal da cruz' : it.parte === 'ato-penitencial' ? 'o Confesso (1ª fórmula)' : 'a bênção simples'}.</span></div>` : '';
       // (MAT-0034) a fórmula da Saudação que as Missas da semana (sem folheto) já recebem ao serem montadas
       const pino = it.parte === 'saudacao' && fSel
@@ -1951,7 +2029,7 @@ function renderCabecalho() {
       h = noRoteiro
         ? `<div class="cab-linha"><span class="tag t-oracao">${pref ? 'Prefácio' : 'Or. Eucarística'}</span>
              <select data-campo="${pref ? 'prefId' : 'oeId'}">${opcoesEuc(pref ? 'pref' : 'oe', id)}</select>${pagTag}
-             ${!pref && /mist[ée]rio da f[ée]/i.test(Euc.dados.textos[id]?.texto || '') ? `<label class="check" title="(1.9.20) Qual aclamação depois da consagração vai no telão">Mistério da Fé <select data-campo="mf" class="estreito">${opcoesFormula('misterio-fe', it.mf, 'Como está no texto')}</select></label>` : ''}
+             ${!pref && /mist[ée]rio da f[ée]/i.test(Euc.dados.textos[id]?.texto || '') ? `<label class="check" title="(1.9.20) Qual aclamação depois da consagração vai no telão">Mistério da Fé <select data-campo="mf" class="estreito">${opcoesFormula('misterio-fe', it.mf, rotuloMf(Euc.dados.textos[id]?.texto))}</select></label>` : ''}
              <button data-cmd="editarEuc">✎ Texto</button><button data-cmd="catalogoEuc" title="Escolher a combinação no catálogo">Catálogo…</button><button data-cmd="dicaAssist" title="A cola do coroinha: prefácio e oração com a página do Missal">💡</button></div>`
         : `<div class="cab-linha"><span class="tag t-oracao">${pref ? 'Prefácio' : 'Or. Eucarística'}</span><h2>${esc(nomeEuc(id))}</h2>${pagTag}
              <span class="espaco"></span><button data-cmd="editarEuc">✎ Texto</button><button data-cmd="catalogoEuc">Voltar ao catálogo</button></div>`;
@@ -2008,7 +2086,7 @@ function resumoItem(it) {
       return { rot: it.rotulo || 'Salmo', tit: tit || 'preencher salmo…', vazio: !it.refrao && !it.texto };
     }
     case 'texto': return { rot: 'Texto', tit: (it.titulo || (it.texto || '').split('\n')[0] || 'texto livre…') + (it.formas && it.breve ? ' · forma breve' : '')
-      + (it.creio && ehTextoDeCreio(it) ? ' · ' + (CREIOS.find(c => c[0] === it.creio)?.[1] || '') : ''), vazio: !it.texto };
+      + (ehTextoDeCreio(it) && creioDoTexto(it) ? ' · ' + (CREIOS.find(c => c[0] === creioDoTexto(it))?.[1] || '') + (it.creio ? '' : ' 📌') : ''), vazio: !it.texto };
     case 'homilia': return { rot: 'Homilia', tit: [it.titulo || 'Homilia', refEvangelho(S.roteiro?.itens || [])].filter(Boolean).join(' · '), vazio: false };
     case 'imagem': return { rot: it.abertura ? 'Abertura' : 'Imagem', tit: it.titulo || (it.texto || '').split('\n')[0] || (it.imagem ? 'imagem' : 'escolher imagem…'), vazio: !it.imagem };
     case 'ordinario': {

@@ -673,7 +673,7 @@ function linhaEuc(item, tipo, sel, chk = null) {
     <span class="tit">${esc(item.nome)}</span>
     ${mi.pag ? `<span class="tag euc-pag" title="Página no ${esc(edicaoMissal())}">p. ${esc(mi.pag)}</span>` : ''}
     ${hoje ? `<span class="tag euc-tag-${hoje.nivel}">${hoje.nivel === 'bloq' ? '⛔ não hoje' : '⚠ confira'}</span>` : ''}
-    ${regra ? `<span class="tag">${regra}</span>` : ''}
+    ${regra && hoje?.nivel !== 'bloq' ? `<span class="tag">${regra}</span>` : ''}
     <button data-euc-editar="${item.id}" title="${tem ? 'Ver / editar o texto' : 'Colar o texto'}">✎</button>
   </div>`;
 }
@@ -686,7 +686,7 @@ function renderEucaristia() {
   // dia rígido (domingo de tempo forte, solenidade…): com oração de prefácio à escolha, só aparecem os prefácios do dia
   const todos = prefaciosPermitidos(oe);
   const permitidos = regra.modo === 'rigido' && oe.pref === 'livre' && regra.prefs.length
-    ? todos.filter(p => regra.prefs.includes(p.id) || p.extra) : todos;
+    ? todos.filter(p => regra.prefs.includes(p.id)) : todos;   // (1.9.33, print de 20/11) extras dos folhetos não entram no dia rígido
   if (Euc.sel.pref && !permitidos.some(p => p.id === Euc.sel.pref)) Euc.sel.pref = null;
   if (!Euc.sel.pref) Euc.sel.pref = prefacioDoDia(oe, regra);
   const termo = semAcento(Euc.filtro);

@@ -60,10 +60,12 @@ const Ordinario = (() => {
           'Creio na Igreja, una, santa, católica e apostólica.\nProfesso um só batismo para remissão dos pecados.\nE espero a ressurreição dos mortos\ne a vida do mundo que há de vir. Amém.',
         ] },
         { id: 'creio-apostolico', titulo: 'Creio (Símbolo dos Apóstolos)', slides: [
-          'T. Creio em Deus Pai todo-poderoso,\ncriador do céu e da terra;\ne em Jesus Cristo, seu único Filho, nosso Senhor;',
-          'que foi concebido pelo poder do Espírito Santo;\nnasceu da Virgem Maria,\npadeceu sob Pôncio Pilatos,\nfoi crucificado, morto e sepultado;',
-          'desceu à mansão dos mortos;\nressuscitou ao terceiro dia;\nsubiu aos céus,\nestá sentado à direita de Deus Pai todo-poderoso,\ndonde há de vir a julgar os vivos e os mortos.',
-          'Creio no Espírito Santo,\nna santa Igreja católica,\nna comunhão dos santos,\nna remissão dos pecados,\nna ressurreição da carne,\nna vida eterna. Amém.',
+          // (1.9.33, pedido de 23/12) como a paróquia usava no Holyrics; a rubrica "(todos se inclinam…)" entra no telão
+          // pela chavinha 🙇 do item (app.js, gestoDoCreio), não aqui no texto
+          'T. Creio em Deus Pai todo-poderoso,\nCriador do céu e da terra.\nE em Jesus Cristo, seu único Filho, nosso Senhor,',
+          'que foi concebido pelo poder do Espírito Santo,\nnasceu da Virgem Maria,\npadeceu sob Pôncio Pilatos,\nfoi crucificado, morto e sepultado,',
+          'desceu à mansão dos mortos,\nressuscitou ao terceiro dia,\nsubiu aos céus,\nestá sentado à direita de Deus Pai todo-poderoso,\ndonde há de vir a julgar os vivos e os mortos.',
+          'Creio no Espírito Santo,\nna santa Igreja católica,\nna comunhão dos santos,\nna remissão dos pecados,\nna ressurreição da carne\ne na vida eterna. Amém.',
         ] },
       ],
     },
@@ -337,6 +339,32 @@ function abrirEditorOrdinario(id, f) {
 const INICIO_SAUDACAO = { a: /^a gra[cç]a de nosso senhor/i, b: /^a gra[cç]a e a paz de deus/i, c: /^o senhor esteja convosco/i,
   constancia: /^o senhor,? que encaminha/i, esperanca: /^o deus da esperan[cç]a/i, 'paz-fe': /^a v[oó]s,? irm[aã]os,? paz/i,
   eleitos: /^irm[aã]os eleitos/i, 'que-vem': /daquele que [eé],? que era/i, bispo: /^a paz esteja convosco/i };
+// (1.9.33, Luciano 24/11) qual fórmula de saudação está num texto (o item "Saudação" que veio no folheto): só o começo
+// de cada uma, linha a linha (o sinal da cruz não conta). '' = não reconheci.
+const ehTextoDeSaudacao = it => it?.tipo === 'texto' && !!it.texto && /^sauda[cç][aã]o\b/i.test(semAcento(it.titulo || '').trim());
+function formulaDaSaudacao(texto) {
+  for (const l of String(texto || '').split('\n')) {
+    const s = l.trim().replace(/^[PTD]\.\s*/, '');
+    if (!s || /em nome do pai/i.test(s)) continue;
+    for (const [f, re] of Object.entries(INICIO_SAUDACAO)) if (re.test(s)) return f;
+  }
+  return '';
+}
+// a saudação do roteiro: a escolhida no item da Missa ou, nos roteiros de folheto, a que está no texto
+function saudacaoDoRoteiro(r) {
+  const o = r?.itens?.find(i => i.tipo === 'ordinario' && i.parte === 'saudacao');
+  if (o) return o.formula || '';
+  const t = r?.itens?.find(ehTextoDeSaudacao);
+  return t ? formulaDaSaudacao(t.texto) : '';
+}
+// etiqueta no item de texto da Saudação: a fórmula reconhecida e a página dela no Missal
+function tagSaudacao(texto) {
+  const fo = Ordinario.formulaDe('saudacao', formulaDaSaudacao(texto));
+  if (!fo?.id) return '';
+  const pag = fo.pag && typeof missalDe === 'function' ? missalDe(fo.pag).pag : '';
+  return `<span class="tag euc-pag" title="Fórmula reconhecida no texto (folheto)">📖 ${esc(fo.nome.replace(/:\s*".*$/, ''))}${pag ? ' · p. ' + esc(pag) : ''}</span>`;
+}
+
 function saudacaoDoFolheto(f) {
   const re = INICIO_SAUDACAO[f];
   if (!re) return null;
