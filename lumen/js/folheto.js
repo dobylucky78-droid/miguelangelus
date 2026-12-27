@@ -345,6 +345,20 @@ const Folheto = (() => {
         const juntos = [...E].filter(y => D.has(y) || D.has(y - 1) || D.has(y + 1)).length;
         if (!E.size || !D.size || juntos / Math.min(E.size, D.size) < 0.3) cortes.splice(i, 1);
       }
+      // (1.9.36) Celular, Sagrada Família 2026: o nº do versículo no meio da linha parte a linha em pedaços, e os pedaços
+      // alinharam um "corredor" falso no meio da página (o texto depois do nº ia para uma 2ª coluna, lida no fim do Evangelho).
+      // Corredor de verdade não é atravessado pelo texto comum: se metade ou mais das linhas da faixa em que ele separa o texto
+      // passa por cima dele, é texto corrido de uma coluna só
+      for (let i = cortes.length - 1; i >= 0; i--) {
+        const c = cortes[i], comum = r => r.h > corpo * 0.9 && r.h < corpo * 1.1;
+        const dir = rs.filter(r => r.x >= c - 1 && comum(r));
+        if (!dir.length) continue;
+        const yLo = Math.min(...dir.map(r => r.y)), yHi = Math.max(...dir.map(r => r.y));
+        const faixa = rs.filter(r => r.y >= yLo && r.y <= yHi && comum(r));
+        const linhasFaixa = new Set(faixa.map(r => Math.round(r.y / corpo)));
+        const cruzam = new Set(faixa.filter(r => r.x + 1 < c && r.x + (r.w || 0) - 1 > c).map(r => Math.round(r.y / corpo)));
+        if (cruzam.size >= linhasFaixa.size * 0.5) cortes.splice(i, 1);
+      }
       // cada coluna precisa de texto de verdade (≥ 12% da página) de cima a baixo (≥ 40% da altura do texto): senão é só
       // um título com a referência na ponta da linha. O corredor ao lado da coluna fraca sai até todas valerem.
       const col = x => cortes.filter(c => x >= c).length;

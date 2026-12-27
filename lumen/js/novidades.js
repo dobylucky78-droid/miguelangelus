@@ -5,6 +5,9 @@
  * A versão mais nova fica em cima. Ao gerar uma versão nova, acrescente a entrada dela aqui.
  */
 const NOVIDADES = [
+  { versao: '1.9.36', data: '2026-12-27', itens: [
+    '📄 Folheto: em algumas páginas da versão Celular, o número do versículo no meio da linha fazia a importação achar duas colunas, e o Evangelho saía embaralhado (pedaços de versículos no fim do texto e marcas como "<v>26<" no telão). Agora a página é lida como uma coluna só. Para corrigir um roteiro já montado com esse problema, importe o folheto de novo.',
+  ] },
   { versao: '1.9.35', data: '2026-12-27', itens: [
     '📖 Leituras só com a referência: em Ajustes → Aparência do telão → 📖 Leituras e consagração no telão, ligue a 1ª Leitura, o Salmo, a 2ª Leitura e/ou o Evangelho. O telão fica no slide com o nome e a referência (ex.: "Evangelho — Mt 1,1-17") e o próximo já é o "Palavra do Senhor" (no Evangelho, o "Palavra da Salvação"; no Salmo, o refrão). Em cada roteiro, a chave "Só a referência, sem o texto" no item muda só aquele roteiro.',
     '🙏 Altar na consagração: com a chave "Consagração: Altar no telão e depois o Mistério da Fé" ligada (Ajustes, ou no item da Oração Eucarística de cada roteiro), os slides da consagração saem. Ao chegar nela, o telão vai para o slide do Altar e o botão Altar acende sozinho. O próximo slide é o Mistério da Fé escolhido, que apaga o Altar. Apertar o Altar nessa hora também segue para o Mistério da Fé.',
