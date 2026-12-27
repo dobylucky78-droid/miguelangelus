@@ -43,6 +43,8 @@ const CONFIG_PADRAO = {
   salmoCorrido: true,                            // salmo: versos de cada estrofe em texto corrido (não quebra a cada vírgula)
   salmoSalmista: false,                          // (1.9.24, MAT-0002) "S. refrão" antes do primeiro "T. refrão"
   salmoRefraoFim: false,                         // (1.9.24, MAT-0002) mais um "T. refrão" de conclusão no fim
+  semTexto1: false, semTextoSalmo: false, semTexto2: false, semTextoEv: false,   // (1.9.35) leituras só com a referência (padrão; o item pode mudar)
+  altarConsagracao: false,                       // (1.9.35) consagração: slide do Altar no lugar da narrativa, depois o Mistério da Fé
   noArNoTopo: true,                              // (1.9.24, MAT-0003) slide e item no ar sobem para a 1ª linha da lista
   // ideias do Hermínio (1.6.5): 1º slide de cada parte do roteiro com o nome dela; área útil do slide (margens, % da tela)
   slideSecao: true, numerarSecoes: false, secaoSoNome: true, silencioComunhao: false, margemLados: 5, margemTopo: 5,
@@ -497,6 +499,7 @@ function gerarSlides(item) {
   // (1.7.8) nº dos versículos guardado do folheto (<v>23</v>): pequeno em cima, como no folheto, ou escondido
   slides = slides.map(s => s.texto && s.texto.includes('<v>') ? { ...s, texto: versosDoFolheto(s.texto) } : s);
   slides = comCruzes(slides);
+  const soRef = leituraSemTexto(item), base0 = slides;      // (1.9.35) leitura só com a referência no telão
   if (S.config.slideAuto && !['homilia', 'avisos'].includes(item.tipo) && !(item.tipo === 'imagem' && item.layout === 'capa'))
     slides = slides.map(s => s.versos || s.secao || s.contas || s.linhas || s.semCorrido || !s.texto ? s : { ...s, texto: corridoAuto(s.texto) });     // linhas: título do terço; semCorrido: uma intenção por linha
   // a Homilia é sempre um slide só (a letra diminui para caber todas as leituras)
@@ -511,6 +514,8 @@ function gerarSlides(item) {
   if (secao && slides.length && S.config.secaoJunto && slides[0].texto && !slides[0].versos && !slides[0].img && !slides[0].linhas)
     slides = [{ ...slides[0], secaoTit: secao.secaoNome }, ...slides.slice(1)];
   else if (secao) slides = [secao, ...slides];
+  if (soRef) slides = slidesSoReferencia(item, base0, soRef);
+  else if (consagracaoNoAltar(item)) slides = ocultarConsagracao(slides);
   // A+ / A− de cada slide (ideia do Hermínio): guardado no item do roteiro, pela posição do slide
   const tam = item.tamSlides || {};
   // fundo próprio do item (1.6.6): no lugar do fundo do tema, com a opção de usar ou não
@@ -522,6 +527,101 @@ function gerarSlides(item) {
   return mudos ? slides.map(s => mudos.has(chaveMudo(s)) ? { ...s, mudoAuto: true } : s) : slides;
 }
 const chaveMudo = s => normEd(s.secao ? s.secaoNome : s.texto).slice(0, 120);
+
+// (1.9.35, pedido do usuário 26/12/2026) Leituras sem o texto no telão: fica o slide com o nome e a referência e o próximo
+// já é o "Palavra do Senhor / Palavra da Salvação" (no Salmo, o refrão). Uma chave para cada leitura nos Ajustes
+// (padrão) e, em cada roteiro, a chave no item (it.semTexto) vale mais que o padrão.
+const CHAVE_LEITURA = { '1': 'semTexto1', Salmo: 'semTextoSalmo', '2': 'semTexto2', Ev: 'semTextoEv' };
+function tipoLeituraTelao(it) {
+  if (it.tipo === 'leitura') return it.evangelho ? 'Ev' : /^\s*(2|ii\b|segunda)/i.test(it.titulo || '') ? '2' : '1';
+  if (it.tipo === 'salmo') return it.rotulo === 'Canto' ? '' : 'Salmo';
+  if (it.tipo === 'texto' && !it.intencoes && !it.antifona) {
+    const t = (it.titulo || '').replace(/^\s*\d+\.\s*/, '');
+    if (/^evangelho\b/i.test(t)) return 'Ev';
+    if (/^(2ª|2a|segunda|ii)\s+leitura/i.test(t)) return '2';
+    if (/^((1ª|1a|primeira|i)\s+)?leitura\b/i.test(t)) return '1';
+  }
+  return '';
+}
+function leituraSemTexto(it) {
+  const k = tipoLeituraTelao(it);
+  return k && (it.semTexto ?? !!S.config[CHAVE_LEITURA[k]]) ? k : '';
+}
+function slidesSoReferencia(item, base, k) {
+  if (!base.length) return base;
+  let nome, ref = '';
+  if (item.tipo === 'leitura') [nome, ref = ''] = tirarMarcas(base[0].texto || '').split('\n');
+  else if (item.tipo === 'salmo') { nome = item.titulo || 'Salmo Responsorial'; ref = item.ref || ''; }
+  else {
+    const m = (item.titulo || '').trim().match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+    nome = m ? m[1] : (item.titulo || '').trim(); ref = m ? m[2] : '';
+  }
+  const sec = slideDaSecao(item);                            // com o número da parte, se o telão numera
+  if (sec?.secaoNome && item.tipo !== 'leitura') nome = sec.secaoNome.replace(/\s*\([^()]+\)\s*$/, '');
+  else if (sec?.secaoNome && /^\d+\.\s/.test(sec.secaoNome)) nome = sec.secaoNome.match(/^\d+\.\s/)[0] + nome;
+  const out = [{ texto: `<gg>${nome}</gg>` + (ref ? `\n${ref}` : ''), rodape: '', secao: true, secaoNome: nome }];
+  if (k === 'Salmo') {
+    const r = base.find(s => s.refrao);
+    if (r) out.push({ ...r });
+    return out;
+  }
+  const FIM = /palavra d[ao] (salva|senhor)/i;
+  const f = [...base].reverse().find(s => FIM.test(tirarMarcas(s.texto || '')));
+  // o fecho pode vir colado no fim da leitura, na mesma linha ("…os abençoarei”. Palavra do Senhor."): corta no começo dele
+  const m = f && [...f.texto.matchAll(/palavra d[ao] (salva|senhor)/gi)].at(-1);
+  if (m) {
+    const ini = f.texto.lastIndexOf('\n', m.index) + 1, antes = f.texto.slice(ini, m.index);
+    out.push({ ...f, texto: f.texto.slice(/^\s*[LPCD]\.\s*$/.test(antes) || !antes.trim() ? ini : m.index).trim() });
+  }
+  else out.push({ texto: k === 'Ev' ? 'P. Palavra da Salvação.\nT. Glória a vós, Senhor.' : 'L. Palavra do Senhor.\nT. Graças a Deus.', rodape: '' });
+  return out;
+}
+
+// (1.9.35, pedido do usuário 26/12/2026) Consagração com o Altar: os slides da narrativa da instituição saem; no lugar
+// deles, o slide do Altar (o botão Altar acende sozinho ao projetar) e o próximo já é o Mistério da Fé, que apaga o Altar.
+const ehItemDeOE = it => it.tipo === 'eucaristica' || (it.tipo === 'texto' && ehTextoDeOE(it));
+const consagracaoNoAltar = it => ehItemDeOE(it) && (it.altarConsagracao ?? !!S.config.altarConsagracao);
+function ocultarConsagracao(slides) {
+  const TOMAI = /tomai,?\s+todos,?\s+e\s+comei/i, MF = /mist[ée]rio da f[ée]/i, MEMORIA = /mem[óo]ria de mim/i;
+  const NARR = /(na noite em que|na v[ée]spera|estando para ser entregue|chegada a hora|ao chegar a hora|tomou o p[ãa]o|tomando o p[ãa]o)/i;
+  const txt = s => tirarMarcas(s.texto || ''), linhas = s => (s.texto || '').split('\n');
+  const t = slides.findIndex(s => !s.secao && TOMAI.test(txt(s)));
+  if (t < 0) return slides;
+  let ks = t, kl = 0;
+  for (let k = Math.max(0, t - 2); k <= t; k++) {
+    if (slides[k].secao) continue;
+    const j = linhas(slides[k]).findIndex(l => NARR.test(tirarMarcas(l)));
+    if (j >= 0) { ks = k; kl = j; break; }
+  }
+  const out = slides.slice(0, ks);
+  if (kl > 0) out.push({ ...slides[ks], texto: linhas(slides[ks]).slice(0, kl).join('\n').trim() });
+  out.push({ texto: (S.config.textoAltar || CONFIG_PADRAO.textoAltar).trim(), rodape: '', refrao: true, altarAuto: true });
+  const m = slides.findIndex((s, i) => i > t && MF.test(txt(s)));
+  if (m >= 0) {
+    const ls = linhas(slides[m]), j = ls.findIndex(l => MF.test(tirarMarcas(l)));
+    out.push(j > 0 ? { ...slides[m], texto: ls.slice(j).join('\n') } : slides[m], ...slides.slice(m + 1));
+  } else {
+    // sem o Mistério da Fé neste item (ele vem no item seguinte): esconde até o "fazei isto em memória de mim" do cálice
+    let e = -1;
+    for (let i = t; i < Math.min(slides.length, t + 6); i++) if (MEMORIA.test(txt(slides[i]))) e = i;
+    if (e >= 0) {
+      const ls = linhas(slides[e]); let j = -1; ls.forEach((l, i) => { if (MEMORIA.test(tirarMarcas(l))) j = i; });
+      const resto = ls.slice(j + 1).join('\n').trim();
+      if (resto) out.push({ ...slides[e], texto: resto });
+      out.push(...slides.slice(e + 1));
+    }
+  }
+  return out;
+}
+
+// As chaves do item no roteiro (vale só para este roteiro; sem mexer, segue o padrão dos Ajustes)
+function htmlChavesTelao(it) {
+  const out = [], padrao = v => v === undefined ? ' <span class="sutil pequeno">(padrão dos Ajustes)</span>' : '';
+  const k = tipoLeituraTelao(it);
+  if (k) out.push(`<label class="chave-forma" title="Ligado: o telão mostra só o slide com o nome e a referência e o próximo já é ${k === 'Salmo' ? 'o refrão' : k === 'Ev' ? 'o “Palavra da Salvação”' : 'o “Palavra do Senhor”'}. Vale só para este roteiro."><input type="checkbox" data-campo="semTexto" ${leituraSemTexto(it) ? 'checked' : ''}><span class="trilho"></span> ${k === 'Salmo' ? 'Só a referência e o refrão' : 'Só a referência, sem o texto'}${padrao(it.semTexto)}</label>`);
+  if (ehItemDeOE(it)) out.push(`<label class="chave-forma" title="Ligado: na consagração o telão vai para o slide do Altar (o botão acende sozinho) e o próximo já é o Mistério da Fé. Vale só para este roteiro."><input type="checkbox" data-campo="altarConsagracao" ${consagracaoNoAltar(it) ? 'checked' : ''}><span class="trilho"></span> Altar na consagração${padrao(it.altarConsagracao)}</label>`);
+  return out.length ? `<div class="cab-linha">${out.join(' ')}</div>` : '';
+}
 
 // (1.7.8, Thiago) Números dos versículos das leituras, como no folheto: a importação guarda <v>23</v> antes do versículo;
 // no slide viram números sobrescritos (²³ — o telão os pinta), ou somem (Ajustes → Aparência do telão)
@@ -939,6 +1039,8 @@ function projetar(i) {
   // só vai para o telão ao descongelar
   if (S.congelado) { S.congelado.preparado = { item: a.item, idx: i }; renderSlides(); renderRoteiroLista(); return renderControles(); }
   S.live = { slide: a.slides[i], preto: false, item: a.item, idx: i };
+  // (1.9.35) slide do Altar da consagração: o botão Altar acende; o slide seguinte (Mistério da Fé) apaga
+  if (a.slides[i].altarAuto) { S.live.altar = true; S.antesAltar = null; }
   // (1.9.23) slide marcado com M: o Mudo liga antes de o slide ir (para não aparecer nem um instante); no próximo slide
   // sem marca desliga, mas só se foi a marca que ligou (o Mudo ligado à mão continua com o operador)
   const mudoSo = !!S.live.slide.mudoAuto;
@@ -1358,6 +1460,8 @@ function ligarDivisoria() {
 // Clicar de novo devolve ao telão o que estava no ar antes.
 function alternarAltar() {
   if (S.congelado) return avisoCongelado();
+  // (1.9.35) Altar que acendeu sozinho na consagração: apagar = seguir para o Mistério da Fé
+  if (S.live.altar && S.live.slide?.altarAuto && !S.antesAltar) return proximo();
   if (S.live.altar) {
     S.live = S.antesAltar || { slide: null, preto: false, item: null, idx: -1 };
     S.antesAltar = null;
@@ -2049,6 +2153,7 @@ function renderCabecalho() {
       break;
     }
   }
+  if (noRoteiro) h += htmlChavesTelao(it);           // (1.9.35) leitura só com a referência / Altar na consagração
   if (noRoteiro && it.partituraId) h += htmlPartituraDoItem(it);
   if (noRoteiro && !['imagem', 'midia', 'avisos', 'evento', 'eventos', 'campanhas'].includes(it.tipo)) h += htmlFundoItem(it);
   el.innerHTML = h;
@@ -3312,7 +3417,7 @@ function ligarAjustes() {
       if (k === 'textoAltar') return atualizarAltarNoAr();
       if (k === 'silencioComunhao') return aposMudarSilencio();
       enviarConfigTelao(); renderTemasRapidos(); desenharPreviaMargens();
-      if (['versosPorSlide', 'numerarVersos', 'quebraAuto', 'linhasPorSlide', 'caracteresPorLinha', 'quebraCantos', 'salmoCorrido', 'salmoSalmista', 'salmoRefraoFim', 'slideSecao', 'numerarSecoes', 'secaoSoNome',
+      if (['versosPorSlide', 'numerarVersos', 'quebraAuto', 'linhasPorSlide', 'caracteresPorLinha', 'quebraCantos', 'salmoCorrido', 'salmoSalmista', 'salmoRefraoFim', 'semTexto1', 'semTextoSalmo', 'semTexto2', 'semTextoEv', 'altarConsagracao', 'slideSecao', 'numerarSecoes', 'secaoSoNome',
         'secaoJunto', 'cruz', 'versosFolheto', 'slideAuto', 'margemLados', 'margemTopo', 'maiusculas'].includes(k)) atualizarSlides();
     });
   }
@@ -3462,6 +3567,11 @@ function ligarEventos() {
     }
     if (campo === 'formula' && it.tipo === 'ordinario') {           // (1.9.20) fórmulas do Missal
       escolherFormula(it, e.target.value);
+      if (S.atual.rIdx >= 0) { salvarRoteiro(); renderRoteiroLista(); }
+      atualizarSlides(); return renderCabecalho();
+    }
+    if (campo === 'semTexto' || campo === 'altarConsagracao') {     // (1.9.35) a chave do item passa a valer mais que o padrão
+      it[campo] = e.target.checked;
       if (S.atual.rIdx >= 0) { salvarRoteiro(); renderRoteiroLista(); }
       atualizarSlides(); return renderCabecalho();
     }

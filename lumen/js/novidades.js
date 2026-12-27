@@ -5,6 +5,10 @@
  * A versão mais nova fica em cima. Ao gerar uma versão nova, acrescente a entrada dela aqui.
  */
 const NOVIDADES = [
+  { versao: '1.9.35', data: '2026-12-27', itens: [
+    '📖 Leituras só com a referência: em Ajustes → Aparência do telão → 📖 Leituras e consagração no telão, ligue a 1ª Leitura, o Salmo, a 2ª Leitura e/ou o Evangelho. O telão fica no slide com o nome e a referência (ex.: "Evangelho — Mt 1,1-17") e o próximo já é o "Palavra do Senhor" (no Evangelho, o "Palavra da Salvação"; no Salmo, o refrão). Em cada roteiro, a chave "Só a referência, sem o texto" no item muda só aquele roteiro.',
+    '🙏 Altar na consagração: com a chave "Consagração: Altar no telão e depois o Mistério da Fé" ligada (Ajustes, ou no item da Oração Eucarística de cada roteiro), os slides da consagração saem. Ao chegar nela, o telão vai para o slide do Altar e o botão Altar acende sozinho. O próximo slide é o Mistério da Fé escolhido, que apaga o Altar. Apertar o Altar nessa hora também segue para o Mistério da Fé.',
+  ] },
   { versao: '1.9.34', data: '2026-12-25', itens: [
     '💝 Campanha sem a meta no telão: quando a Secretaria escolhe "🚫 Não mostrar a meta" no Mostrador da meta, o slide da campanha mostra só o cartaz, o título e o QR do Pix (maior, no meio), sem barra, percentual nem valores. No agradecimento, sai só a mensagem de gratidão.',
   ] },
