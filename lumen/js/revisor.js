@@ -32,6 +32,7 @@ const REV_TIPOS = {
   invisivel: { ic: '👻', nome: 'Caracteres invisíveis ou do PDF' },
   acentos:   { ic: 'Ã', nome: 'Acentos trocados' },
   estranho:  { ic: '�', nome: 'Caractere ilegível' },
+  embaralhado: { ic: '🔀', nome: 'Texto embaralhado' },
   biblia:    { ic: '📖', nome: 'Comparação com a Bíblia' },
 };
 
@@ -119,7 +120,10 @@ function detectarDefeitos(g, conhecidas) {
   // 🏷 marca de versículo quebrada ("<v>26<" no telão)
   // (as marcas boas, <v>17a</v>, são tapadas antes de procurar as quebradas)
   if (t.includes('v>')) {
-    const tapado = t.replace(/<v>[^<]*<\/v>/g, x => '\u0001'.repeat(x.length));
+    let tapado = t.replace(/<v>[^<]*<\/v>/g, x => '\u0001'.repeat(x.length));
+    // (1.9.39) "<v>26<" + quebra + "v>": é a marca inteira partida em duas linhas — volta a ser <v>26</v> (uma sugestão só)
+    for (m of tapado.matchAll(/<v>\s*(\d{1,3}[a-e]?)\s*<[ \t]*\n?[ \t]*\/?v>[ \t]*/g)) pos('marca', m.index, m[0], `<v>${m[1]}</v>`, true, 'marca partida: volta a ser uma só');
+    tapado = tapado.replace(/<v>\s*(\d{1,3}[a-e]?)\s*<[ \t]*\n?[ \t]*\/?v>[ \t]*/g, x => '\u0001'.repeat(x.length));
     for (m of tapado.matchAll(/<v>[^<\s\u0001]*\s*<?|(?<![\w\u0001])<?\/?v>\s*/g)) pos('marca', m.index, m[0], '', true);
   }
   // 🔢 número de versículo grudado ("6Um dia", "dito.7Então"); não mexe em "1Cor", "2Rs"…
@@ -161,9 +165,10 @@ function detectarDefeitos(g, conhecidas) {
     // ↵ quebra no meio da frase: a linha acaba sem pontuação e a outra começa com minúscula
     // (só linha comprida, de prosa cortada pelo PDF; verso curto de hino/antífona é de propósito)
     const rxQ = /([\p{L},])[ \t]*\n(?:[ \t]*\n)*[ \t]*(?=\p{Ll})/gu;
-    const linhaLonga = (s, i) => i - s.lastIndexOf('\n', i) >= 45;
-    const juntarQ = s => s.replace(rxQ, (x, c, i, str) => linhaLonga(str, i) ? c + ' ' : x);
-    const qs = [...t.matchAll(rxQ)].filter(x => linhaLonga(t, x.index));
+    // (1.9.39) slide novo (linha em branco) depois de vírgula é de propósito (o Creio é dividido assim): não conta
+    const linhaLonga = (s, i, x, c) => i - s.lastIndexOf('\n', i) >= 45 && !(c === ',' && /\n[ \t]*\n/.test(x));
+    const juntarQ = s => s.replace(rxQ, (x, c, i, str) => linhaLonga(str, i, x, c) ? c + ' ' : x);
+    const qs = [...t.matchAll(rxQ)].filter(x => linhaLonga(t, x.index, x[0], x[1]));
     if (qs.length) campoTodo('quebra', qs.length, juntarQ, false, 'talvez: confira se a quebra não foi de propósito (slide novo)', qs[0]);
   }
   // ␣ espaços duplos e espaço antes da vírgula/ponto
@@ -173,6 +178,19 @@ function detectarDefeitos(g, conhecidas) {
   // 👻 ligaduras do PDF, hífen invisível, espaços de largura zero, espaço não separável
   const rxInv = /[\uFB00-\uFB06\u00AD\u200B-\u200D\u2060\uFEFF\u00A0]/g;
   const nI = (t.match(rxInv) || []).length;
+  // 🔀 (1.9.39) números dos versículos fora de ordem (…32, 34 → 23, 24…): o texto veio embaralhado na importação (colunas
+  // do PDF). Os remendos acima não resolvem: avisa no topo e desmarca as outras sugestões deste texto.
+  // (descida para 1–3 é capítulo novo: "Jo 3,16–4,2")
+  const nums = [...t.matchAll(/<v>\s*(\d{1,3})/g)];
+  for (let k = 1; k < nums.length; k++) {
+    const a = +nums[k - 1][1], b = +nums[k][1];
+    if (b < a && b > 3) {
+      for (const x of out) x.seguro = false;
+      out.unshift({ tipo: 'embaralhado', info: true, ini: nums[k].index, fim: nums[k].index + nums[k][0].length, de: nums[k][0],
+        nota: `Os versículos estão fora de ordem (${a} → ${b}): o texto veio embaralhado na importação. Importe o folheto de novo (o MiguelAngelus já lê esse folheto certo) ou corrija o texto à mão — as sugestões abaixo não resolvem sozinhas.` });
+      break;
+    }
+  }
   if (nI) campoTodo('invisivel', nI, s => s.replace(/[\uFB00-\uFB06]/g, c => LIGADURAS[c] || c).replace(/[\u00AD\u200B-\u200D\u2060\uFEFF]/g, '').replace(/\u00A0/g, ' '), true, '', rxInv);
   return out;
 }
@@ -187,12 +205,18 @@ function exemploMudanca(a, b, inteiro = a) {
 
 // (1.9.37) 👁 como fica no slide: o parágrafo do slide (entre linhas em branco) antes e depois da mudança,
 // com as quebras de linha de verdade, sem as marcas de formatação, e o trecho que muda destacado
-function slideAntesDepois(texto, ini, fim, para, info) {
+// o parágrafo do slide em volta de um trecho: [início, fim)
+function paragrafoDe(texto, ini, fim) {
   let a = texto.lastIndexOf('\n\n', ini - 1);
   a = a < 0 ? 0 : a + 2;
   let b = texto.indexOf('\n\n', fim);
   if (b < 0) b = texto.length;
   if (ini < a) a = ini;                  // a mudança começa numa linha em branco (parágrafo repetido…)
+  return [a, b];
+}
+
+function slideAntesDepois(texto, ini, fim, para, info, ajuste, i) {
+  const [a, b] = paragrafoDe(texto, ini, fim);
   let pre = texto.slice(a, ini), pos = texto.slice(fim, b);
   if (pre.length > 220) pre = '…' + pre.slice(-220).replace(/^\S*\s/, '');
   if (pos.length > 220) pos = pos.slice(0, 220).replace(/\s\S*$/, '') + '…';
@@ -203,8 +227,12 @@ function slideAntesDepois(texto, ini, fim, para, info) {
   };
   const de = texto.slice(ini, fim);
   const vis = s => s.replace(/\n/g, '↵\n');          // a quebra que some aparece como ↵ no Antes
-  return `<div class="rev-slides"><div><small class="sutil">Antes, no slide</small><div class="rev-slide">${html(vis(de), 'rev-de')}</div></div>` +
-    (info ? '' : `<div><small class="sutil">Depois</small><div class="rev-slide">${html(para, 'rev-para')}</div></div>`) + '</div>';
+  // (1.9.39) ✏ ajustado pela pessoa: o "Depois" vira a caixa com o parágrafo inteiro (com as marcas, como no editor do item)
+  const depois = ajuste
+    ? `<div><small class="sutil">Depois — ajustado por você <button type="button" class="rev-mini" data-voltar="${i}" title="Desfaz o seu ajuste e volta à sugestão do revisor">↺ Voltar à sugestão</button></small>
+        <textarea class="rev-ajuste" data-ajuste-txt="${i}" rows="${Math.min(12, Math.max(3, ajuste.para.split('\n').length + 1))}" spellcheck="true">${esc(ajuste.para)}</textarea></div>`
+    : info ? '' : `<div><small class="sutil">Depois</small><div class="rev-slide">${html(para, 'rev-para')}</div></div>`;
+  return `<div class="rev-slides"><div><small class="sutil">Antes, no slide</small><div class="rev-slide">${html(vis(de), 'rev-de')}</div></div>${depois}</div>`;
 }
 
 // ---------- 📖 Comparar com a Bíblia ----------
@@ -298,7 +326,7 @@ function abrirRevisor(escopo, { auto = false, titulo = '' } = {}) {
   if (!escopo) escopo = { roteiros: S.roteiros.slice(), cantos: S.cantos.slice(), oracoes: (typeof Oracoes !== 'undefined' ? Oracoes.lista : []).slice() };
   const res = revisarTextos(escopo);
   if (auto) {
-    if (!res.achados.some(a => !a.info || a.tipo === 'biblia')) return;
+    if (!res.achados.some(a => !a.info || a.tipo === 'biblia' || a.tipo === 'embaralhado')) return;
     const aberto = document.querySelector('dialog[open]');
     if (aberto) {    // outra janela aberta (nomear cantos, distribuição…): abre quando ela fechar
       const tent = (Rev.tentativas = (Rev.tentativas || 0) + 1);
@@ -322,25 +350,66 @@ function abrirRevisor(escopo, { auto = false, titulo = '' } = {}) {
   abrirDialogo('dlgRevisor');
 }
 
+// marcado? (o que a pessoa escolheu; senão, as seguras. Aviso sem correção só entra depois de ajustado)
+const revMarcado = a => a.marcado ?? (a.info ? !!a.ajuste : !!a.seguro);
+
 function renderRevisor() {
+  const lista = $('#revLista'), rolagem = lista.scrollTop;
   const porGrupo = new Map();
   Rev.lista.forEach((a, i) => { if (!porGrupo.has(a.g)) porGrupo.set(a.g, []); porGrupo.get(a.g).push(i); });
-  const prev = a => {
+  const prev = (a, i) => {
     const e = a.campoTodo ? a.exemplo : a;
-    return slideAntesDepois(Rev.grupos[a.g].texto, e.ini, e.fim, e.para || '', a.info) +
-      (a.campoTodo && a.n > 1 ? `<small class="sutil">(mostrando a 1ª de ${a.n}; corrige todas deste texto)</small>` : '');
+    return slideAntesDepois(Rev.grupos[a.g].texto, e.ini, e.fim, e.para || '', a.info, a.ajuste, i) +
+      (a.campoTodo && a.n > 1 && !a.ajuste ? `<small class="sutil">(mostrando a 1ª de ${a.n}; corrige todas deste texto)</small>` : '');
   };
-  $('#revLista').innerHTML = [...porGrupo].map(([gi, idxs]) => {
+  const nomeAbrir = g => g.canto ? '↗ Abrir o canto' : g.oracao ? '↗ Abrir a oração' : '↗ Abrir no roteiro';
+  const acoes = (a, i, g) => `<div class="rev-acoes">${a.tipo !== 'biblia' && (a.campoTodo ? a.exemplo?.ini : a.ini) != null && !a.ajuste
+      ? `<button type="button" class="rev-mini" data-ajustar="${i}" title="Abre o parágrafo já corrigido numa caixa para você completar ou mudar o que quiser">✏ Ajustar</button>` : ''}` +
+    `<button type="button" class="rev-mini" data-abrir="${i}" title="Fecha esta janela e abre o texto no editor de sempre">${nomeAbrir(g)}</button></div>`;
+  lista.innerHTML = [...porGrupo].map(([gi, idxs]) => {
     const g = Rev.grupos[gi], mais = g.donos.length > 1 ? ` <small class="sutil">(igual em ${g.donos.length} roteiros)</small>` : '';
     return `<div class="rev-grupo">${esc(g.onde)}${mais}</div>` + idxs.map(i => {
       const a = Rev.lista[i], t = REV_TIPOS[a.tipo];
-      const cab = `<span class="rev-tag">${t.ic} ${t.nome}${a.campoTodo && a.n > 1 ? ` ×${a.n}` : ''}</span>${a.nota ? ` <small class="sutil">${esc(a.nota)}</small>` : ''}`;
-      if (a.tipo === 'biblia') return `<div class="hif-it rev-info"><span>ℹ</span><span class="hif-txt">${cab}<br>${esc(a.nota)}</span></div>`.replace(`<small class="sutil">${esc(a.nota)}</small>`, `<small class="sutil">${esc(a.ref)} · só um aviso: a tradução do folheto não é a mesma da Bíblia do programa</small>`);
-      if (a.info) return `<div class="hif-it rev-info"><span>ℹ</span><span class="hif-txt">${cab}<br>${prev(a)}</span></div>`;
-      return `<label class="hif-it"><input type="checkbox" data-rev="${i}" ${a.seguro ? 'checked' : ''}><span class="hif-txt">${cab}<br>${prev(a)}</span></label>`;
+      const cab = `<span class="rev-tag">${t.ic} ${t.nome}${a.campoTodo && a.n > 1 && !a.ajuste ? ` ×${a.n}` : ''}</span>${a.nota && a.tipo !== 'biblia' ? ` <small class="sutil">${esc(a.nota)}</small>` : ''}`;
+      if (a.tipo === 'biblia') return `<div class="hif-it rev-info"><span>ℹ</span><span class="hif-txt">${cab} <small class="sutil">${esc(a.ref)} · só um aviso: a tradução do folheto não é a mesma da Bíblia do programa</small><br>${esc(a.nota)}${acoes(a, i, g)}</span></div>`;
+      // dentro de um parágrafo que a pessoa ajustou: o ajuste manda, esta sugestão fica de fora
+      const coberto = !a.ajuste && !a.campoTodo && Rev.lista.some((x, j) => j !== i && x.g === a.g && x.ajuste && a.ini < x.ajuste.fim && a.fim > x.ajuste.ini);
+      if (coberto) return `<div class="hif-it rev-info"><span>✏</span><span class="hif-txt">${cab}<br><small class="sutil">Este trecho está no parágrafo que você ajustou acima — vale o seu ajuste.</small></span></div>`;
+      const caixa = a.info && !a.ajuste
+        ? '<span title="Aviso sem correção automática: use ✏ Ajustar para corrigir aqui">ℹ</span>'
+        : `<input type="checkbox" data-rev="${i}" ${revMarcado(a) ? 'checked' : ''}>`;
+      return `<div class="hif-it ${a.info && !a.ajuste ? 'rev-info' : ''}">${caixa}<span class="hif-txt">${cab}<br>${prev(a, i)}${acoes(a, i, g)}</span></div>`;
     }).join('');
   }).join('');
-  $('#revCorrigir').disabled = !Rev.lista.some(a => !a.info);
+  lista.scrollTop = rolagem;
+  $('#revCorrigir').disabled = !Rev.lista.some(a => !a.info || a.ajuste);
+}
+
+// ✏ Ajustar: o parágrafo inteiro, já com a sugestão aplicada (no aviso sem correção, o parágrafo como está)
+function comecarAjuste(i) {
+  const a = Rev.lista[i], g = Rev.grupos[a.g], e = a.campoTodo ? a.exemplo : a;
+  const [pa, pb] = paragrafoDe(g.texto, e.ini, e.fim);
+  const para = g.texto.slice(pa, e.ini) + (a.info ? g.texto.slice(e.ini, e.fim) : (e.para || '')) + g.texto.slice(e.fim, pb);
+  a.ajuste = { ini: pa, fim: pb, de: g.texto.slice(pa, pb), para };
+  a.marcado = true;
+  renderRevisor();
+  const cx = $(`#revLista [data-ajuste-txt="${i}"]`);
+  if (cx) { cx.focus(); cx.scrollIntoView({ block: 'nearest' }); }
+}
+
+// ↗ Abrir no editor de sempre (o 1º dono: o roteiro aberto, o canto ou a oração)
+function abrirOrigemRev(i) {
+  const a = Rev.lista[i], g = Rev.grupos[a.g], d = g.donos[0];
+  $('#dlgRevisor').close();
+  try {
+    if (d.tipo === 'canto') { mostrarAba('cantos'); abrirEditorCanto(d.dono); return; }
+    if (d.tipo === 'oracao') { mostrarAba('missa'); abrirEditorOracao(d.dono); return; }
+    if (S.roteiro !== d.rot) trocarRoteiro(d.rot);
+    mostrarAba('roteiros');
+    abrirItem(d.dono, d.rot.itens.indexOf(d.dono));
+    setTimeout(() => { const cx = document.querySelector('[data-campo="texto"]:not([disabled])'); if (cx) { cx.focus(); cx.scrollIntoView({ block: 'center' }); } }, 150);
+    toast(`Aberto: ${g.onde}. Corrija o texto no painel do item.`);
+  } catch (err) { console.warn('abrir origem', err); toast('Não consegui abrir esse texto. Procure por ele em Editar → Localizar em tudo.'); }
 }
 
 // ---------- Corrigir e desfazer ----------
@@ -369,13 +438,18 @@ async function corrigirMarcados() {
   for (const [gi, lista] of porGrupo) {
     const g = Rev.grupos[gi];
     let t = g.texto;
+    // (1.9.39) ✏ o parágrafo ajustado pela pessoa vira uma troca por posição e manda no trecho dele: as outras
+    // sugestões por posição dentro do mesmo parágrafo ficam de fora
+    const ajustes = lista.filter(x => x.ajuste).map(x => ({ ...x.ajuste, campoTodo: false, ajustado: true }));
+    const dentroDeAjuste = x => ajustes.some(j => x.ini < j.fim && x.fim > j.ini);
+    const porPosicao = [...ajustes, ...lista.filter(x => !x.ajuste && !x.campoTodo && !dentroDeAjuste(x))];
     // primeiro as trocas por posição (de trás para frente, sem sobrepor), depois as do campo inteiro
     let limite = Infinity, n = 0;
-    for (const a of lista.filter(x => !x.campoTodo).sort((x, y) => y.ini - x.ini)) {
+    for (const a of porPosicao.sort((x, y) => y.ini - x.ini)) {
       if (a.fim > limite || t.slice(a.ini, a.fim) !== a.de) continue;
       t = t.slice(0, a.ini) + a.para + t.slice(a.fim); limite = a.ini; n++;
     }
-    for (const a of lista.filter(x => x.campoTodo)) { const novo = a.transf(t); if (novo !== t) { t = novo; n += a.n; } }
+    for (const a of lista.filter(x => x.campoTodo && !x.ajuste)) { const novo = a.transf(t); if (novo !== t) { t = novo; n += a.n; } }
     if (t === g.texto) continue;
     const donos = g.donos.slice();
     // folheto distribuído: o mesmo campo, com o mesmo texto, nos roteiros do mesmo dia que não estavam no escopo
@@ -458,8 +532,28 @@ function revisarAoImportar(escopo, titulo) {
 function ligarRevisor() {
   $('#revCorrigir')?.addEventListener('click', e => { e.preventDefault(); corrigirMarcados(); });
   $('#revDesfazer')?.addEventListener('click', e => { e.preventDefault(); desfazerRevisao(); });
-  $('#revSeguros')?.addEventListener('click', e => { e.preventDefault(); $$('#revLista [data-rev]').forEach(c => { c.checked = !!Rev.lista[+c.dataset.rev].seguro; }); });
-  $('#revTodos')?.addEventListener('click', e => { e.preventDefault(); const cs = $$('#revLista [data-rev]'); const marcar = cs.some(c => !c.checked); cs.forEach(c => { c.checked = marcar; }); });
+  $('#revSeguros')?.addEventListener('click', e => { e.preventDefault(); $$('#revLista [data-rev]').forEach(c => { const a = Rev.lista[+c.dataset.rev]; c.checked = a.marcado = !!(a.seguro || a.ajuste); }); });
+  $('#revTodos')?.addEventListener('click', e => { e.preventDefault(); const cs = $$('#revLista [data-rev]'); const marcar = cs.some(c => !c.checked); cs.forEach(c => { c.checked = Rev.lista[+c.dataset.rev].marcado = marcar; }); });
+  // (1.9.39) ✏ Ajustar / ↺ Voltar à sugestão / ↗ Abrir no roteiro, e a caixa guarda o que a pessoa escreve
+  const lista = $('#revLista');
+  if (!lista) return;
+  lista.addEventListener('click', e => {
+    const b = e.target.closest('button[data-ajustar],button[data-voltar],button[data-abrir]');
+    if (!b) return;
+    e.preventDefault();
+    if (b.dataset.ajustar) comecarAjuste(+b.dataset.ajustar);
+    else if (b.dataset.voltar) { const a = Rev.lista[+b.dataset.voltar]; delete a.ajuste; delete a.marcado; renderRevisor(); }
+    else abrirOrigemRev(+b.dataset.abrir);
+  });
+  lista.addEventListener('change', e => { if (e.target.dataset.rev) Rev.lista[+e.target.dataset.rev].marcado = e.target.checked; });
+  lista.addEventListener('input', e => {
+    const i = e.target.dataset.ajusteTxt;
+    if (i == null) return;
+    const a = Rev.lista[+i];
+    a.ajuste.para = e.target.value;
+    const c = lista.querySelector(`[data-rev="${i}"]`);
+    if (c && !c.checked) { c.checked = true; a.marcado = true; }
+  });
 }
 document.addEventListener('DOMContentLoaded', ligarRevisor);
 if (document.readyState !== 'loading') ligarRevisor();

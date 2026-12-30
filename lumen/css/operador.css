@@ -1549,6 +1549,10 @@ html[data-tema-app="claro"] .t-campanhas { background: #fde3ef; color: #9a1d56; 
 .rev-slide mark.rev-para { background: rgba(70, 180, 90, .55); color: #fff; border-radius: 3px; padding: 0 2px; }
 .rev-slide mark.rev-vazio { padding: 0 1px; }
 #dlgRevisor { width: min(980px, 94vw); }
+.rev-acoes { display: flex; gap: 6px; margin-top: 6px; }
+.rev-mini { font-size: 12px; padding: 2px 8px; }
+.rev-ajuste { width: 100%; box-sizing: border-box; background: #000; color: #fff; border: 2px solid #d4a52a; border-radius: 6px;
+  padding: 8px 10px; font: inherit; line-height: 1.35; resize: vertical; }
 
 /* (1.9.20) cards com as linhas do telão: as quebras vêm do telão (<br class="qb">); aqui nada quebra de novo */
 .slide .corpo.tl { white-space: nowrap; flex: 1 0 auto; line-height: 1.32; }   /* o card cresce até caber tudo, como antes */

@@ -5,6 +5,13 @@
  * A versão mais nova fica em cima. Ao gerar uma versão nova, acrescente a entrada dela aqui.
  */
 const NOVIDADES = [
+  { versao: '1.9.39', data: '2026-12-30', itens: [
+    '🔀 Revisor: quando os números dos versículos estão fora de ordem (como no Evangelho de 27/12 importado antes da 1.9.36), ele avisa no topo que o texto veio embaralhado e que é preciso importar o folheto de novo, e desmarca os remendos daquele texto.',
+    '🏷 Marca de versículo partida em duas linhas ("<v>26<" e "v>" embaixo) agora é uma sugestão só, que restaura a marca.',
+    '✝ A quebra de slide depois de vírgula (o Creio dividido em slides) não aparece mais como "quebra no meio da frase".',
+    '✏ Revisor: a correção veio incompleta? Clique em ✏ Ajustar: o "Depois" vira uma caixa com o parágrafo inteiro, já corrigido, para você completar. O seu ajuste vale para os roteiros com o mesmo texto e o ↩ Desfazer volta tudo. Também serve para os avisos sem correção automática (texto embaralhado, caractere ilegível).',
+    '↗ Revisor: "Abrir no roteiro" fecha a janela e abre o texto no painel do item, para corrigir do jeito de sempre.',
+  ] },
   { versao: '1.9.38', data: '2026-12-30', itens: [
     '🔍 Revisor: cada sugestão agora mostra como fica no slide, lado a lado: "Antes, no slide" e "Depois", com as quebras de linha de verdade e o trecho que muda destacado.',
     '📄 Folheto da Assembleia (Epifania, 03/01): o quadro "Leituras da semana" no pé da página entrava no meio do Rito da Comunhão ("…do Salvador e — 04 2 06 4 Lc formados…"). A importação agora deixa o quadro de fora. Nos roteiros já montados, o revisor acha esses restos e corrige a frase inteira (vale para os roteiros do sábado e do domingo com o mesmo texto).',
