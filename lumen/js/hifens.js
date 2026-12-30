@@ -146,7 +146,9 @@ async function juntarHifensMarcados() {
 }
 
 function ligarHifens() {
-  $('#btnConferirTextos')?.addEventListener('click', () => conferirHifens());
+  // (1.9.37) o botão agora abre o 🔍 Revisor (revisor.js), que inclui os hífens
+  $('#btnConferirTextos')?.addEventListener('click', () => typeof abrirRevisor === 'function' && S.roteiro
+    ? abrirRevisor({ roteiros: [S.roteiro] }, { titulo: '🔎 Conferir os textos do roteiro' }) : conferirHifens());
   $('#hifJuntar')?.addEventListener('click', e => { e.preventDefault(); juntarHifensMarcados(); });
   $('#hifTodos')?.addEventListener('click', e => { e.preventDefault(); const cs = $$('#hifLista [data-hif]'); const marcar = cs.some(c => !c.checked); cs.forEach(c => { c.checked = marcar; }); });
 }

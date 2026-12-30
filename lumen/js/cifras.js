@@ -279,6 +279,7 @@ async function importarCantos(arquivo) {
   const lista = Array.isArray(d) ? d : d?.cantos;
   if (!Array.isArray(lista) || !lista.length) return alert('Este arquivo não tem cantos.');
   let novos = 0, atualizados = 0;
+  const mexidos = [];
   for (const x of lista) {
     if (!x || !x.titulo || !(x.letra || x.refrao || x.cifra)) continue;
     const campos = ['titulo', 'autor', 'cd', 'momento', 'refrao', 'letra', 'comecaPor', 'tom', 'cifra', 'favorito', 'numero', 'fonte'];
@@ -293,9 +294,11 @@ async function importarCantos(arquivo) {
       novos++;
     }
     await DB.salvar('cantos', c);
+    mexidos.push(c);
   }
   aposMudarCantos();
   alert(`Cantos importados: ${novos} novo(s), ${atualizados} atualizado(s).`);
+  if (mexidos.length && typeof revisarAoImportar === 'function') revisarAoImportar({ cantos: mexidos }, '🔍 Revisar os cantos importados');
 }
 
 function ligarCifras() {

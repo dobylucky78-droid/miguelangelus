@@ -152,6 +152,7 @@ function acaoMenu(acao) {
     case 'desfazer': return desfazer();
     case 'refazer': return refazer();
     case 'localizar': return abrirLocalizar();
+    case 'revisor': return abrirRevisor();
     case 'inserir': return abrirInserir();
   }
 }

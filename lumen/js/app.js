@@ -2601,16 +2601,19 @@ async function lerJson(arquivo) {
 
 async function importarTxt(arquivos) {
   let n = 0;
+  const novos = [];
   for (const a of arquivos) {
     const letra = (await lerTexto(a)).replace(/\r/g, '').trim();
     if (!letra) continue;
     const c = { id: uid(), titulo: a.name.replace(/\.[^.]+$/, ''), autor: '', momento: 'Outros', letra };
     await DB.salvar('cantos', c);
     S.cantos.push(c);
+    novos.push(c);
     n++;
   }
   aposMudarCantos();
   toast(`${n} canto(s) importado(s). Ajuste o momento da Missa de cada um.`);
+  if (novos.length && typeof revisarAoImportar === 'function') revisarAoImportar({ cantos: novos }, '🔍 Revisar os cantos importados');
 }
 
 // =====================================================================
@@ -3246,7 +3249,9 @@ function concluirFolheto(pacote, msg) {
   if (pacote.avaliar) oferecerAvaliacaoFolheto(pacote.avaliar.arquivo, pacote.avaliar.dica, pacote.avaliar.problema);
   if (c.cantosNovos.length) abrirNomeacao(c.cantosNovos);
   // (1.9.18) palavras partidas com hífen no fim da linha do PDF ("mor-te"): mostra a lista para conferir (hifens.js)
-  if (typeof conferirHifens === 'function') setTimeout(() => { try { conferirHifens({ auto: true }); } catch (err) { console.warn('conferir hífens', err); } }, 400);
+  // (1.9.37) agora o 🔍 Revisor (revisor.js): hífens e os outros defeitos da importação, no roteiro e nos cantos dele
+  if (typeof revisarAoImportar === 'function' && S.roteiro) revisarAoImportar({ roteiros: [S.roteiro], cantos: c.cantosNovos || [] }, '🔍 Revisar o folheto importado');
+  else if (typeof conferirHifens === 'function') setTimeout(() => { try { conferirHifens({ auto: true }); } catch (err) { console.warn('conferir hífens', err); } }, 400);
 }
 
 // Celebrações que usam o folheto de um dia: as do próprio dia e, se for domingo, as de sábado (a Missa de sábado à

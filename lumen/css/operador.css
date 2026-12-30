@@ -1532,6 +1532,14 @@ html[data-tema-app="claro"] .t-campanhas { background: #fde3ef; color: #9a1d56; 
 .hif-it input { margin-top: 4px; }
 .hif-txt { line-height: 1.45; }
 .hif-txt mark { background: rgba(242, 182, 49, .35); color: inherit; padding: 0 2px; border-radius: 3px; }
+/* (1.9.37) 🔍 Revisor dos textos importados */
+.rev-grupo { font-weight: 600; margin: 8px 0 2px; font-size: .92em; }
+.rev-tag { font-weight: 600; }
+.rev-de { background: rgba(220, 70, 70, .28); text-decoration: line-through; padding: 0 2px; border-radius: 3px; }
+.rev-para { background: rgba(70, 180, 90, .3); text-decoration: none; padding: 0 2px; border-radius: 3px; }
+.rev-para:empty { display: none; }
+.rev-nl { opacity: .6; }
+.rev-info { cursor: default; opacity: .92; }
 
 /* (1.9.20) cards com as linhas do telão: as quebras vêm do telão (<br class="qb">); aqui nada quebra de novo */
 .slide .corpo.tl { white-space: nowrap; flex: 1 0 auto; line-height: 1.32; }   /* o card cresce até caber tudo, como antes */

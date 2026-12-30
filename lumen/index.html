@@ -77,6 +77,7 @@ if (SECRETARIA) {
         <button data-menu="classificacoes">Classificações dos cantos…</button>
         <hr>
         <button data-menu="localizar">🔎 Localizar em tudo… <span class="atalho">Ctrl+F</span></button>
+        <button data-menu="revisor" title="Procura os defeitos que a importação deixa (palavra partida, número de versículo grudado, linha repetida, acento trocado…) em todos os roteiros, cantos e orações, e mostra o antes e o depois para você aprovar">🔍 Revisar textos importados…</button>
         <button data-menu="inserir">＋ Inserir no roteiro… <span class="atalho">Ctrl+I</span></button>
       </div>
     </div>
@@ -269,7 +270,7 @@ if (SECRETARIA) {
       </label>
       <div class="linha">
         <button id="btnLetrasRoteiro" hidden title="Roteiro importado antes da versão 1.6.14: põe as letras P. (padre) e T. (todos) nas falas, como nos folhetos importados agora">🅿 Pôr P./T.</button>
-        <button id="btnConferirTextos" title="Procura palavras partidas com hífen no fim da linha do folheto (mor-te) e junta as que você marcar. Ênclise (amá-lo), mesóclise (dar-se-á) e palavras compostas ficam como estão.">🔎 Conferir textos</button>
+        <button id="btnConferirTextos" title="Revisa os textos deste roteiro (e dos cantos dele): palavra partida com hífen (mor-te), número de versículo grudado, linha repetida, acento trocado… Mostra o antes e o depois e só corrige o que você marcar.">🔎 Conferir textos</button>
         <button id="btnTextosParoquia" title="Antífonas e orações do dia guardadas pela paróquia para esta celebração (só nos computadores dela)">📚 Textos da paróquia</button>
         <button id="btnPartFolheto" title="(MAT-0028) Lê o PDF de partituras do domingo inteiro (ex.: Folheto Povo de Deus, São Paulo), separa as músicas e liga cada uma ao canto DESTE roteiro, para os músicos verem no celular. Não cria roteiro.">🎼 Ligar partituras aos cantos…</button>
         <button id="btnDuplicarRoteiro" title="Duplicar este roteiro">⎘ Duplicar</button>
@@ -1275,6 +1276,19 @@ if (SECRETARIA) {
   </form>
 </dialog>
 
+<!-- ============ (1.9.37) 🔍 Revisor dos textos importados (revisor.js) ============ -->
+<dialog id="dlgRevisor">
+  <form method="dialog" class="form">
+    <h2 id="revTitulo">🔍 Revisar os textos importados</h2>
+    <p class="sutil" id="revResumo"></p>
+    <div id="revLista" class="hif-lista rev-lista"></div>
+    <div class="linha"><button type="button" id="revSeguros" title="Marca só as correções seguras (as que já vieram marcadas)">Só as seguras</button>
+      <button type="button" id="revTodos">Marcar / desmarcar todas</button><span class="espaco"></span>
+      <button type="button" id="revDesfazer" hidden>↩ Desfazer a última revisão</button>
+      <button value="cancelar">Fechar</button><button type="button" id="revCorrigir" class="primario">Corrigir as marcadas</button></div>
+  </form>
+</dialog>
+
 <!-- ============ Assistente (1.9.15): 💡 Dica (cola do coroinha) e ❓ Pergunte (busca no Manual) ============ -->
 <dialog id="dlgDica" class="dlg-assist">
   <form method="dialog" class="form">
@@ -1772,6 +1786,7 @@ if (SECRETARIA) {
 <script src="js/campanhas.js"></script>
 <script src="js/boasvindas.js"></script>
 <script src="js/hifens.js"></script>
+<script src="js/revisor.js"></script>
 <script src="js/biblioteca.js"></script>
 <script src="js/app.js"></script>
 </body>
