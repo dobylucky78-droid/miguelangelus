@@ -420,6 +420,19 @@ const Folheto = (() => {
         if (!temAcima && rs.some(r => r.y < yBase && r.x >= xa && r.x < xb))
           for (const r of rs) if (r.y >= yBase && r.x >= xa && r.x + (r.w || 0) <= xb) r.col = colTopo;
       }
+      // (1.9.38) Assembleia, Epifania 2027: o quadro "LEITURAS DA SEMANA" atravessa a página embaixo, em letra miúda e em
+      // pedaços curtos (nenhum atravessa o corredor sozinho): os pedaços da 1ª coluna ("04/2ª-FEIRA", "Lc 4,14-22a") entravam
+      // no meio do Rito da Comunhão ("…do Salvador e — 04 2 06 4 Lc formados…"). Do título para baixo, vai tudo para depois
+      // das colunas (e a importação já deixa de fora o que vem depois das leituras da semana)
+      const porLinha = {};
+      for (const r of rs) (porLinha[Math.round(r.y / (corpo * 0.5))] ||= []).push(r);
+      const linhaSemana = Object.values(porLinha).find(g => /leituras\s+da\s+semana/i.test(g.sort((a, b) => a.x - b.x).map(r => r.s).join(' ')));
+      if (linhaSemana) {
+        const ySemana = Math.max(...linhaSemana.map(r => r.y)) + corpo * 0.3;
+        const daSemana = rs.filter(r => r.y <= ySemana);
+        // só se for mesmo o pé da página: abaixo do título, nada em letra de texto comum (fora o número da página)
+        if (!daSemana.some(r => r.h > corpo * 0.95 && !linhaSemana.includes(r) && !/^\s*\d{0,3}\s*$/.test(r.s))) for (const r of daSemana) r.col = cortes.length;
+      }
     }
   }
 

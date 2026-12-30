@@ -128,16 +128,25 @@ function detectarDefeitos(g, conhecidas) {
     pos('versiculo', m.index + m[1].length, m[2], '', g.prosa, g.prosa ? '' : 'talvez');
   }
   // � ilegível: não dá para adivinhar a letra
-  for (m of t.matchAll(/\uFFFD+/g)) out.push({ tipo: 'estranho', info: true, nota: 'corrija à mão (a letra se perdeu na importação)', ...contexto(t, m.index, m.index + m[0].length), de: m[0] });
+  for (m of t.matchAll(/\uFFFD+/g)) out.push({ tipo: 'estranho', info: true, nota: 'corrija à mão (a letra se perdeu na importação)', ...contexto(t, m.index, m.index + m[0].length), de: m[0], ini: m.index, fim: m.index + m[0].length });
   // Ã acentos trocados
   for (m of t.matchAll(RX_MOJIBAKE)) { const c = consertarAcentos(m[0]); if (c) pos('acentos', m.index, m[0], c, true); }
 
   if (g.prosa) {
     const linhas = t.split('\n');
+    // 📄 (1.9.38) bloco de restos do PDF no meio da frase: a frase para sem pontuação, vêm linhas só de números/traços
+    // (pedaços do quadro "Leituras da semana", do rodapé…) e, às vezes, uma sigla solta ("Lc"), e a frase continua em
+    // minúscula: "…do Salvador e\n— 04\n2 06\n4\n\nLc formados por…" → "…do Salvador e formados por…"
+    const blocos = [];
+    for (m of t.matchAll(/(?<=[\p{L},])[ \t]*\n((?:[ \t]*(?:[—–-][ \t]*)?[\d][\d\/ \t.,;:ªº°a-]{0,14}\n|[ \t]*\n)*?[ \t]*(?:[—–-][ \t]*)?\d[\d\/ \t.,;:ªº°a-]{0,14}\n(?:[ \t]*\n)*)[ \t]*(?:\d?\p{Lu}\p{Ll}?[ \t]+)?(?=\p{Ll})/gu)) {
+      pos('pagina', m.index, m[0], ' ', true, 'restos do PDF no meio da frase');
+      blocos.push([m.index, m.index + m[0].length]);
+    }
     // 📄 linha só com número de página ("12", "Página 3", "3 / 8")
     let off = 0;
     for (const l of linhas) {
-      if (/^\s*(p[áa]g(ina)?\.?\s*)?\d{1,3}(\s*(\/|de)\s*\d{1,3})?\s*$/i.test(l) && l.trim()) pos('pagina', off, l + (off + l.length < t.length ? '\n' : ''), '', true);
+      const dentro = blocos.some(([a, b]) => off >= a && off < b);
+      if (!dentro && /^\s*(p[áa]g(ina)?\.?\s*)?\d{1,3}(\s*(\/|de)\s*\d{1,3})?\s*$/i.test(l) && l.trim()) pos('pagina', off, l + (off + l.length < t.length ? '\n' : ''), '', true);
       off += l.length + 1;
     }
     // 🔁 linha repetida logo em seguida
@@ -173,7 +182,29 @@ function exemploMudanca(a, b, inteiro = a) {
   while (i < a.length && a[i] === b[i]) i++;
   let fa = a.length, fb = b.length;
   while (fa > i && fb > i && a[fa - 1] === b[fb - 1]) { fa--; fb--; }
-  return { ...contexto(inteiro, i, fa), de: a.slice(i, fa), para: b.slice(i, fb) };
+  return { ...contexto(inteiro, i, fa), de: a.slice(i, fa), para: b.slice(i, fb), ini: i, fim: fa };
+}
+
+// (1.9.37) 👁 como fica no slide: o parágrafo do slide (entre linhas em branco) antes e depois da mudança,
+// com as quebras de linha de verdade, sem as marcas de formatação, e o trecho que muda destacado
+function slideAntesDepois(texto, ini, fim, para, info) {
+  let a = texto.lastIndexOf('\n\n', ini - 1);
+  a = a < 0 ? 0 : a + 2;
+  let b = texto.indexOf('\n\n', fim);
+  if (b < 0) b = texto.length;
+  if (ini < a) a = ini;                  // a mudança começa numa linha em branco (parágrafo repetido…)
+  let pre = texto.slice(a, ini), pos = texto.slice(fim, b);
+  if (pre.length > 220) pre = '…' + pre.slice(-220).replace(/^\S*\s/, '');
+  if (pos.length > 220) pos = pos.slice(0, 220).replace(/\s\S*$/, '') + '…';
+  const html = (de, cls) => {
+    const s = (pre + '\u0002' + de + '\u0003' + pos).replace(/<v>[^<]*<\/v>\s*/gi, '').replace(RX_MARCAS, '');
+    return esc(s).replace(/\n/g, '<br>').replace('\u0002', `<mark class="${cls}">`).replace('\u0003', '</mark>')
+      .replace(/<mark class="[^"]+"><\/mark>/, `<mark class="${cls} rev-vazio">${cls === 'rev-de' ? '' : '‸'}</mark>`);
+  };
+  const de = texto.slice(ini, fim);
+  const vis = s => s.replace(/\n/g, '↵\n');          // a quebra que some aparece como ↵ no Antes
+  return `<div class="rev-slides"><div><small class="sutil">Antes, no slide</small><div class="rev-slide">${html(vis(de), 'rev-de')}</div></div>` +
+    (info ? '' : `<div><small class="sutil">Depois</small><div class="rev-slide">${html(para, 'rev-para')}</div></div>`) + '</div>';
 }
 
 // ---------- 📖 Comparar com a Bíblia ----------
@@ -296,8 +327,8 @@ function renderRevisor() {
   Rev.lista.forEach((a, i) => { if (!porGrupo.has(a.g)) porGrupo.set(a.g, []); porGrupo.get(a.g).push(i); });
   const prev = a => {
     const e = a.campoTodo ? a.exemplo : a;
-    const vis = s => esc(s).replace(/\n/g, '<span class="rev-nl">↵</span>').replace(/ /g, ' ') || '<span class="sutil">(nada)</span>';
-    return `<span class="sutil">…${esc(e.antes)}</span><del class="rev-de">${vis(e.de)}</del>${a.info ? '' : `<ins class="rev-para">${e.para ? vis(e.para) : ''}</ins>`}<span class="sutil">${esc(e.depois)}…</span>`;
+    return slideAntesDepois(Rev.grupos[a.g].texto, e.ini, e.fim, e.para || '', a.info) +
+      (a.campoTodo && a.n > 1 ? `<small class="sutil">(mostrando a 1ª de ${a.n}; corrige todas deste texto)</small>` : '');
   };
   $('#revLista').innerHTML = [...porGrupo].map(([gi, idxs]) => {
     const g = Rev.grupos[gi], mais = g.donos.length > 1 ? ` <small class="sutil">(igual em ${g.donos.length} roteiros)</small>` : '';
@@ -348,8 +379,10 @@ async function corrigirMarcados() {
     if (t === g.texto) continue;
     const donos = g.donos.slice();
     // folheto distribuído: o mesmo campo, com o mesmo texto, nos roteiros do mesmo dia que não estavam no escopo
+    // (e o dia vizinho: o folheto do domingo também monta a Missa de sábado à noite)
+    const pertoDe = (a, b) => a && b && Math.abs(new Date(a + 'T12:00') - new Date(b + 'T12:00')) <= 864e5 * 1.5;
     for (const d of g.donos.filter(x => x.tipo === 'item' && x.rot.data)) for (const r of S.roteiros) {
-      if (r.data !== d.rot.data || donos.some(x => x.rot === r)) continue;
+      if (!pertoDe(r.data, d.rot.data) || donos.some(x => x.rot === r)) continue;
       for (const it of r.itens || []) if (it[g.campo] === g.texto) donos.push({ tipo: 'item', dono: it, rot: r });
     }
     mudancas.push({ g, novo: t, n, donos });

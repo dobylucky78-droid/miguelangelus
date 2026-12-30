@@ -1540,6 +1540,15 @@ html[data-tema-app="claro"] .t-campanhas { background: #fde3ef; color: #9a1d56; 
 .rev-para:empty { display: none; }
 .rev-nl { opacity: .6; }
 .rev-info { cursor: default; opacity: .92; }
+.rev-lista .hif-txt { flex: 1; min-width: 0; }
+.rev-slides { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 4px; }
+.rev-slides > div:only-child { grid-column: span 2; }
+.rev-slide { background: #000; color: #fff; text-align: center; padding: 8px 10px; border-radius: 6px; line-height: 1.35;
+  max-height: 170px; overflow: auto; white-space: normal; overflow-wrap: anywhere; }
+.rev-slide mark.rev-de { background: rgba(220, 70, 70, .55); color: #fff; text-decoration: line-through; border-radius: 3px; padding: 0 2px; }
+.rev-slide mark.rev-para { background: rgba(70, 180, 90, .55); color: #fff; border-radius: 3px; padding: 0 2px; }
+.rev-slide mark.rev-vazio { padding: 0 1px; }
+#dlgRevisor { width: min(980px, 94vw); }
 
 /* (1.9.20) cards com as linhas do telão: as quebras vêm do telão (<br class="qb">); aqui nada quebra de novo */
 .slide .corpo.tl { white-space: nowrap; flex: 1 0 auto; line-height: 1.32; }   /* o card cresce até caber tudo, como antes */

@@ -5,6 +5,10 @@
  * A versão mais nova fica em cima. Ao gerar uma versão nova, acrescente a entrada dela aqui.
  */
 const NOVIDADES = [
+  { versao: '1.9.38', data: '2026-12-30', itens: [
+    '🔍 Revisor: cada sugestão agora mostra como fica no slide, lado a lado: "Antes, no slide" e "Depois", com as quebras de linha de verdade e o trecho que muda destacado.',
+    '📄 Folheto da Assembleia (Epifania, 03/01): o quadro "Leituras da semana" no pé da página entrava no meio do Rito da Comunhão ("…do Salvador e — 04 2 06 4 Lc formados…"). A importação agora deixa o quadro de fora. Nos roteiros já montados, o revisor acha esses restos e corrige a frase inteira (vale para os roteiros do sábado e do domingo com o mesmo texto).',
+  ] },
   { versao: '1.9.37', data: '2026-12-30', itens: [
     '🔍 Revisor dos textos importados: depois de importar um folheto ou cantos, o MiguelAngelus procura os defeitos que a importação costuma deixar e mostra cada um com o antes e o depois: palavra partida com hífen (mor-te), número de versículo grudado na palavra, marca de versículo quebrada, linha de página do PDF, linha ou parágrafo repetido, quebra no meio da frase, espaços duplos, letras do PDF (ﬁ, ﬂ) e acentos trocados (Ã§ → ç). Nada muda sem você marcar: as correções seguras já vêm marcadas e as outras ("talvez") ficam para você decidir. Para revisar tudo o que já está no programa (roteiros, cantos e orações): Editar → 🔍 Revisar textos importados. Só o roteiro aberto: botão 🔎 Conferir textos. Mudou de ideia? Na mesma janela, ↩ Desfazer a última revisão.',
     '📖 Nas leituras com referência, o revisor também compara com a Bíblia importada. Como a tradução da Bíblia do programa não é a mesma do folheto (Lecionário), palavra diferente não é aviso e o texto nunca é trocado: ele só avisa se a ordem do texto parecer embaralhada ou se faltar um pedaço grande, e só quando as duas traduções forem bem parecidas.',
