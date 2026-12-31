@@ -5,6 +5,10 @@
  * A versão mais nova fica em cima. Ao gerar uma versão nova, acrescente a entrada dela aqui.
  */
 const NOVIDADES = [
+  { versao: '1.9.40', data: '2026-12-31', itens: [
+    '📅 Agenda › Celebrações: além do dia da semana, agora dá para repetir "Todo dia X do mês" (ex.: Missa de Nossa Senhora de Fátima todo dia 13). Em "Semana do mês", escolha "Todo dia X do mês" e o dia (1 a 31). Nos meses que não têm o dia (31 em abril, 30 em fevereiro), não há a celebração.',
+    '🎨 Os perfis da tela (Ajustes › Aparência do telão › Configurações salvas) agora guardam tudo o que está na aba, inclusive o desenho da cruz, o salmo, as leituras sem o texto, a consagração com o Altar e o "no ar no topo". Só a 📺 Margem da TV continua só neste computador.',
+  ] },
   { versao: '1.9.39', data: '2026-12-30', itens: [
     '🔀 Revisor: quando os números dos versículos estão fora de ordem (como no Evangelho de 27/12 importado antes da 1.9.36), ele avisa no topo que o texto veio embaralhado e que é preciso importar o folheto de novo, e desmarca os remendos daquele texto.',
     '🏷 Marca de versículo partida em duas linhas ("<v>26<" e "v>" embaixo) agora é uma sugestão só, que restaura a marca.',

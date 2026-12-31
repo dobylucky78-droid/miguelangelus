@@ -95,7 +95,16 @@ function casaSemana(semana, d) {
   return Math.ceil(d.getDate() / 7) === +semana;
 }
 
+// (1.9.40) "todo dia X de cada mês": a regra guarda diaMes (1–31) no lugar de dia/semana; mês sem esse dia (31 em
+// abril, 30 em fevereiro…) fica sem a celebração. Programa antigo não acha r.dia e simplesmente não mostra a regra.
+const ehRegraMes = r => Number.isInteger(+r?.diaMes) && +r.diaMes >= 1 && +r.diaMes <= 31 && r.dia === undefined;
+function casaRegra(r, d) {
+  if (ehRegraMes(r)) return d.getDate() === +r.diaMes;
+  return r.dia === d.getDay() && casaSemana(r.semana, d);
+}
+
 function descricaoRegra(r) {
+  if (ehRegraMes(r)) return `Todo dia ${+r.diaMes} – ${r.hora}`;
   const sem = r.semana && r.semana !== 'todas' ? `${SEMANAS.find(s => s[0] === String(r.semana))?.[1]} ` : '';
   return `${sem}${DIAS[r.dia]} – ${r.hora}`;
 }
@@ -114,7 +123,7 @@ function localPorTexto(t) {
 function ocorrencias(d) {
   const iso = isoData(d), out = [];
   for (const r of Agenda.dados.regras) {
-    if (r.ativa === false || r.dia !== d.getDay() || !casaSemana(r.semana, d)) continue;
+    if (r.ativa === false || !casaRegra(r, d)) continue;
     const chave = `${iso}|${r.id}`, ex = Agenda.dados.excecoes[chave] || {};
     const descricao = ex.descricao || r.descricao || '';
     const localId = ex.localId || r.localId || localPorTexto(descricao);
@@ -250,8 +259,10 @@ function atualizarSelectsLocal() {
 // ---------- Aba Celebrações ----------
 
 function renderCelebracoes() {
+  // as de dia da semana primeiro (domingo → sábado); depois as "todo dia X" (1 → 31)
+  const ordem = r => ehRegraMes(r) ? 100 + +r.diaMes : r.dia;
   const l = [...Agenda.dados.regras].sort((a, b) =>
-    a.dia - b.dia || String(a.semana).localeCompare(String(b.semana)) || a.hora.localeCompare(b.hora));
+    ordem(a) - ordem(b) || String(a.semana).localeCompare(String(b.semana)) || a.hora.localeCompare(b.hora));
   $('#agLista').innerHTML = l.length ? l.map(r => {
     const loc = localDe(r.localId);
     return `<div class="ag-regra ${r.ativa === false ? 'inativa' : ''} ${Agenda.editandoRegra === r.id ? 'editando' : ''}" data-id="${r.id}">
@@ -298,11 +309,17 @@ function limparFormRegra() {
 function salvarRegraDoForm() {
   const descricao = $('#agDescricao').value.trim(), localId = $('#agLocal').value;
   if (!descricao && !localId) { toast('Escolha o local ou escreva a descrição.'); $('#agLocal').focus(); return; }
-  const r = { dia: +$('#agDia').value, semana: $('#agSemana').value, hora: $('#agHora').value || '19:00',
+  const mensal = $('#agSemana').value === 'mes';
+  const r = { hora: $('#agHora').value || '19:00',
     tipo: $('#agTipo').value, localId, descricao, ativa: true,
     tercoVersao: $('#agTipo').value === 'Terço' ? ($('#agTercoVersao')?.value || '') : '' };
-  if (Agenda.editandoRegra) Object.assign(Agenda.dados.regras.find(x => x.id === Agenda.editandoRegra), r);
-  else Agenda.dados.regras.push({ id: uid(), ...r });
+  if (mensal) r.diaMes = +$('#agDiaMes').value || 1;
+  else { r.dia = +$('#agDia').value; r.semana = $('#agSemana').value; }
+  if (Agenda.editandoRegra) {
+    const velha = Agenda.dados.regras.find(x => x.id === Agenda.editandoRegra);
+    if (mensal) { delete velha.dia; delete velha.semana; } else delete velha.diaMes;     // trocou o jeito de repetir
+    Object.assign(velha, r);
+  } else Agenda.dados.regras.push({ id: uid(), ...r });
   salvarAgenda();
   toast(Agenda.editandoRegra ? 'Celebração alterada.' : 'Celebração adicionada.');
   limparFormRegra();
@@ -641,7 +658,21 @@ function acharOcorrencia(el) {
 
 function ligarAgenda() {
   $('#agDia').innerHTML = DIAS.map((d, i) => `<option value="${i}">${d}</option>`).join('');
-  $('#agSemana').innerHTML = SEMANAS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('');
+  $('#agSemana').innerHTML = SEMANAS.map(([v, t]) => `<option value="${v}">${t}</option>`).join('')
+    + '<option value="mes">Todo dia X do mês</option>';
+  // (1.9.40) "Todo dia X do mês": troca o seletor do dia da semana pelo do dia do mês (1–31)
+  if (!$('#agDiaMes')) {
+    const lbl = document.createElement('label');
+    lbl.className = 'campo'; lbl.id = 'agDiaMesLbl'; lbl.hidden = true;
+    lbl.title = 'Nos meses que não têm esse dia (31 em abril, 30 em fevereiro…), não há a celebração';
+    lbl.innerHTML = 'Dia do mês <select id="agDiaMes">' + Array.from({ length: 31 }, (_, i) => `<option value="${i + 1}">${i + 1}</option>`).join('') + '</select>';
+    $('#agDia').closest('label').after(lbl);
+  }
+  const trocarJeito = () => {
+    const mensal = $('#agSemana').value === 'mes';
+    $('#agDia').closest('label').hidden = mensal; $('#agDiaMesLbl').hidden = !mensal;
+  };
+  $('#agSemana').addEventListener('change', trocarJeito);
   $('#agTipo').innerHTML = opcoesTipoCel();
   $('#parLocTipo').innerHTML = TIPOS_LOCAL.map(t => `<option>${t}</option>`).join('');
   $('#parLocEspLinha').hidden = !SECRETARIA;      // (Secretaria 1.9.0) espaços e recursos: para o portal das pastorais
@@ -717,7 +748,9 @@ function ligarAgenda() {
       salvarAgenda(); renderCelebracoes(); renderParoquia(); renderCalendario();
     } else if (e.target.closest('[data-ag-editar]')) {
       Agenda.editandoRegra = r.id;
-      $('#agDia').value = r.dia; $('#agSemana').value = r.semana || 'todas'; $('#agHora').value = r.hora;
+      if (ehRegraMes(r)) { $('#agSemana').value = 'mes'; $('#agDiaMes').value = +r.diaMes; }
+      else { $('#agDia').value = r.dia; $('#agSemana').value = r.semana || 'todas'; }
+      trocarJeito(); $('#agHora').value = r.hora;
       $('#agTipo').value = r.tipo; $('#agLocal').value = r.localId || ''; $('#agDescricao').value = r.descricao || '';
       atualizarVersaoTercoAgenda(r.tercoVersao || '');
       $('#btnAgAdicionar').textContent = 'Salvar alteração';

@@ -327,7 +327,9 @@ function renderProgForm() {
   $('#esceProg').innerHTML = !Prog.linhas.length ? '<p class="sutil pequeno" style="margin:2px 0">Sem Missas na agenda (a equipe só entra na escala se for escrita à mão).</p>'
     : Prog.linhas.map((p, i) => `<div class="linha esc-prog" data-i="${i}">
       <select data-prog="regraId">${regras.map(r => `<option value="${esc(r.id)}"${r.id === p.regraId ? ' selected' : ''}>${esc(rotuloRegra(r))}</option>`).join('')}</select>
-      <select data-prog="semana">${SEMANAS.map(([v, t]) => `<option value="${v}"${String(p.semana || 'todas') === v ? ' selected' : ''}>${v === 'todas' ? 'Toda semana' : t + ' semana do mês'}</option>`).join('')}</select>
+      ${typeof ehRegraMes === 'function' && ehRegraMes(regraDe(p.regraId) || regras[0])
+        ? '<span class="sutil pequeno" title="Celebração de todo mês: a equipe entra em todas">todo mês</span>'      // (1.9.40) regra "todo dia X"
+        : `<select data-prog="semana">${SEMANAS.map(([v, t]) => `<option value="${v}"${String(p.semana || 'todas') === v ? ' selected' : ''}>${v === 'todas' ? 'Toda semana' : t + ' semana do mês'}</option>`).join('')}</select>`}
       <button type="button" data-prog-tirar class="perigo" title="Tirar esta Missa da agenda da equipe">✕</button></div>`).join('');
 }
 
@@ -364,7 +366,7 @@ function renderEquipes() {
   $('#escEquipes').innerHTML = datalistPessoas($('#esceFuncao').value) + (!lista.length ? '<p class="sutil">Nenhuma equipe ainda. Crie acima: o nome, a função, os membros e as Missas em que ela serve.</p>'
     : `<table class="esc-tab"><thead><tr><th>Equipe</th><th>Função</th><th>Membros</th><th>Agenda</th><th>Próximas</th><th></th></tr></thead><tbody>${lista.map(e => {
       const ch = choquesDe(e); if (ch.length) nChoques++;
-      const prog = (e.programacao || []).map(p => { const r = regraDe(p.regraId); return r ? `${esc(rotuloRegra(r))} <small class="sutil">${esc(textoSemana(p.semana))}</small>` : '<span class="sutil">(Missa que saiu da Agenda)</span>'; });
+      const prog = (e.programacao || []).map(p => { const r = regraDe(p.regraId); return r ? `${esc(rotuloRegra(r))}${typeof ehRegraMes === 'function' && ehRegraMes(r) ? '' : ` <small class="sutil">${esc(textoSemana(p.semana))}</small>`}` : '<span class="sutil">(Missa que saiu da Agenda)</span>'; });
       return `<tr data-id="${esc(e.id)}" class="${Esc.eqEditando === e.id ? 'editando' : ''}"><td><b>${esc(e.nome)}</b></td><td>${esc(nomeFuncao(e.funcao))}</td>
         <td>${esc(nomesDe(e.membros).join(', '))}</td><td>${prog.join('<br>') || '<span class="sutil">—</span>'}${ch.length ? `<br><span class="esc-choque">⚠ mesma Missa e semana que ${esc(ch.join(', '))}</span>` : ''}</td>
         <td class="esc-dia">${esc(proximasDaEquipe(e).join(' · '))}</td>
@@ -555,7 +557,9 @@ function ligarEscala() {
   dlg.addEventListener('change', e => {
     const t = e.target;
     if (t.matches('.esc-cel')) return mudarCelaEsc(t);
-    if (t.matches('[data-prog]')) { Prog.linhas[+t.closest('.esc-prog').dataset.i][t.dataset.prog] = t.value; return; }
+    if (t.matches('[data-prog]')) { const pl = Prog.linhas[+t.closest('.esc-prog').dataset.i]; pl[t.dataset.prog] = t.value;
+      if (t.dataset.prog === 'regraId') { if (typeof ehRegraMes === 'function' && ehRegraMes(regraDe(t.value))) pl.semana = 'todas'; renderProgForm(); }   // (1.9.40) mensal: sem semana
+      return; }
     if (t.matches('[data-escf]')) {
       const fs = funcoesEsc().map(f => ({ ...f })), f = fs[+t.closest('tr').dataset.i], campo = t.dataset.escf;
       f[campo] = campo === 'vagas' ? Math.max(1, Math.min(9, +t.value || 1)) : t.value.trim() || f[campo];

@@ -13,10 +13,21 @@ const CAMPOS_PERFIL = ['fonte', 'fonteMax', 'corTexto', 'corFundo', 'alinhamento
   'margemLados', 'margemTopo', 'slideSecao', 'numerarSecoes', 'secaoSoNome', 'silencioComunhao', 'contornarCantos',
   'transicao', 'secaoJunto', 'corSecao', 'centralizarCantos', 'cruz', 'corCruz', 'versosFolheto',
   'textoAltar'];                       // a tela do botão Altar (que já usa a aparência acima)
+// (1.9.40) o perfil leva TUDO da aba 🎨 Aparência do telão: além da lista acima, todo data-cfg da aba entra sozinho
+// (ajuste novo na aba já vai junto). A 📺 Margem da TV não é data-cfg: fica só neste computador (depende do monitor).
+let camposPerfilCache = null;
+function camposPerfil() {
+  if (camposPerfilCache) return camposPerfilCache;
+  const aba = document.querySelector('section[data-ajpainel="aparencia"]');
+  const daAba = aba ? [...aba.querySelectorAll('[data-cfg]')].map(el => el.dataset.cfg) : [];
+  const todos = [...new Set([...CAMPOS_PERFIL, ...daAba])];
+  if (aba) camposPerfilCache = todos;          // sem a aba (ainda não montada), tenta de novo na próxima vez
+  return todos;
+}
 
 const perfilAtivo = () => Perfis.lista.find(p => p.id === S.config.perfilAtivo) || null;
 // opção nunca mexida (ex.: negrito) entra com o valor padrão (ou "desligado"), para o Padrão conseguir voltar a ela
-const aparenciaAtual = () => Object.fromEntries(CAMPOS_PERFIL.map(k => [k, S.config[k] ?? CONFIG_PADRAO[k] ?? false]));
+const aparenciaAtual = () => Object.fromEntries(camposPerfil().map(k => [k, S.config[k] ?? CONFIG_PADRAO[k] ?? false]));
 const salvarPerfis = () => DB.salvar('config', { id: 'perfis', valor: { lista: Perfis.lista } });
 
 async function carregarPerfis() {
