@@ -5,6 +5,9 @@
  * A versão mais nova fica em cima. Ao gerar uma versão nova, acrescente a entrada dela aqui.
  */
 const NOVIDADES = [
+  { versao: '1.9.41', data: '2027-01-01', itens: [
+    '🎥 MiguelAngelus Cast: a capa da live agora mostra o nome da celebração que está no roteiro (o do folheto ou da Liturgia do dia), por exemplo "7º Dia na Oitava do Natal", em vez do nome que o Cast calculava sozinho. Precisa do Cast 1.0.1 e do Controle pelo celular ligado, como já é para a agenda.',
+  ] },
   { versao: '1.9.40', data: '2026-12-31', itens: [
     '📅 Agenda › Celebrações: além do dia da semana, agora dá para repetir "Todo dia X do mês" (ex.: Missa de Nossa Senhora de Fátima todo dia 13). Em "Semana do mês", escolha "Todo dia X do mês" e o dia (1 a 31). Nos meses que não têm o dia (31 em abril, 30 em fevereiro), não há a celebração.',
     '🎨 Os perfis da tela (Ajustes › Aparência do telão › Configurações salvas) agora guardam tudo o que está na aba, inclusive o desenho da cruz, o salmo, as leituras sem o texto, a consagração com o Altar e o "no ar no topo". Só a 📺 Margem da TV continua só neste computador.',

@@ -170,7 +170,9 @@ function agendaCast() {
       const capa = ilus ? idCapaCast(ilus) : '';
       if (capa) CapaCast.pendentes.set(capa, ilus);
       lista.push({ data: o.iso, hora: o.hora, tipo: o.tipo, texto: o.texto,
-        local: l ? { nome: l.nome || '', sigla: l.sigla || '', tipo: l.tipo || '' } : null, temRoteiro: !!r, capa });
+        local: l ? { nome: l.nome || '', sigla: l.sigla || '', tipo: l.tipo || '' } : null, temRoteiro: !!r, capa,
+        // (1.9.41) nome litúrgico do roteiro (folheto ou Liturgia do dia): o Cast põe na capa no lugar do calendário dele
+        liturgia: (r && r.tituloLiturgico) || '' });
     }
   }
   // (1.8.3) brasão e logo: os cantos de cima do telão da paróquia (superior esquerdo = brasão, superior direito = logo)
