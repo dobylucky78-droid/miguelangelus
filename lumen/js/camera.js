@@ -45,6 +45,7 @@ async function salvarNovaCamera() {
   const c = { id: uid(), tipo: 'camera', nome: $('#camNome').value.trim() || rotulo, rotulo, dispositivo, criado: Date.now() };
   await DB.salvar('midias', c);
   Midia.lista.push(c);
+  enviar(msgPrepararCameras());
   renderMidias();
   abrirItem({ tipo: 'midia', midiaId: c.id, loop: false });
 }
@@ -86,10 +87,21 @@ async function iniciarPrevia(c) {
   pararPrevia();
   Camera.previaId = c.id;
   try {
-    const lista = await listarCameras();
-    const d = lista.find(x => x.label === c.rotulo) || lista.find(x => x.deviceId === c.dispositivo);
-    if (!d) throw new Error('câmera não encontrada (o NDI Webcam está aberto?)');
-    Camera.previa = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: d.deviceId } }, audio: false });
+    // (1.9.42) direto pelo código do dispositivo (conferindo o nome); só procura pelo nome se não der
+    let s = null;
+    if (c.dispositivo) try {
+      s = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: c.dispositivo } }, audio: false });
+      const nome = s.getVideoTracks()[0]?.label || '';
+      if (c.rotulo && nome && nome !== c.rotulo) { s.getTracks().forEach(t => t.stop()); s = null; }
+    } catch (_) { s = null; }
+    if (!s) {
+      const lista = await listarCameras();
+      const d = lista.find(x => x.label === c.rotulo) || lista.find(x => x.deviceId === c.dispositivo);
+      if (!d) throw new Error('câmera não encontrada (o NDI Webcam está aberto?)');
+      s = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: d.deviceId } }, audio: false });
+    }
+    if (Camera.previaId !== c.id) { s.getTracks().forEach(t => t.stop()); return; }   // já trocaram de item
+    Camera.previa = s;
     const v = $('#camPrevia');
     if (v) v.srcObject = Camera.previa; else pararPrevia();
   } catch (e) { toast('Prévia da câmera: ' + e.message); }
@@ -147,7 +159,12 @@ function cameraAntesDoSlide(msg) {
   if (msg.tipo === 'slide' && msg.slide && Camera.ativa && !Camera.letra) pararCamera();
 }
 
+// (1.9.42) o telão deixa as câmeras cadastradas abertas e prontas (desligadas): a troca fica quase imediata
+const msgPrepararCameras = () => ({ tipo: 'camera', acao: 'preparar',
+  lista: Midia.lista.filter(m => m.tipo === 'camera').map(m => ({ rotulo: m.rotulo, dispositivo: m.dispositivo })) });
+
 function enviarEstadoCamera(w) {
+  enviar(msgPrepararCameras(), [w]);
   const c = Midia.lista.find(m => m.id === Camera.ativa);
   if (c) enviar({ tipo: 'camera', acao: 'mostrar', rotulo: c.rotulo, dispositivo: c.dispositivo, letra: Camera.letra }, [w]);
   // (1.9.17) sem câmera no telão: avisa também, senão a prévia que perdeu o "parar" (ex.: estava mostrando um texto em

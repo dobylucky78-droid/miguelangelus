@@ -800,29 +800,75 @@ function midia(m) {
 }
 
 // ---------- Câmera ao vivo ----------
+// (1.9.42) troca rápida: antes cada "mostrar" abria a câmera do zero — e, sem os nomes das câmeras liberados nesta
+// janela, ainda abria antes a câmera padrão só para descobrir os nomes (até 6 s de espera): dava 6 a 8 s de tela preta.
+// Agora: 1) abre direto pelo código do dispositivo (conferindo o nome); 2) a câmera aberta não é fechada ao sair do
+// telão — fica pronta, desligada (track.enabled = false, quase sem custo); 3) o telão de verdade já deixa prontas as
+// câmeras cadastradas ('preparar'). A imagem só entra quando chega o primeiro quadro.
 let camStream = null, camVez = 0;
-async function camera(m) {
-  const b = document.body;
-  if (m.acao === 'letra') { b.classList.toggle('com-letra', !!m.on); b.classList.toggle('sem-letra', !m.on); ajustar(); return; }
-  // (1.9.17) cada pedido ganha um número: um "mostrar" que ainda estava abrindo a câmera (leva alguns segundos) quando
-  // chegou o "parar" — ou outro "mostrar" — é descartado ao terminar (antes, a câmera voltava sozinha e a prévia ficava presa)
-  const vez = ++camVez;
-  if (m.acao !== 'mostrar') return camStream ? sumirDevagar($('cam'), pararCam) : pararCam();     // tirar a câmera: some devagar
-  cancelarSaida($('cam'));
-  pararCam();
-  try {
+const camProntas = new Map();              // rótulo → MediaStream aberta (desligada quando fora do telão)
+const camViva = s => s && s.getVideoTracks().some(t => t.readyState === 'live');
+const pedirCam = id => navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: id }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
+async function abrirCam(m) {
+  const pronta = camProntas.get(m.rotulo);
+  if (camViva(pronta)) return pronta;
+  camProntas.delete(m.rotulo);
+  let s = null;
+  if (m.dispositivo) {
+    try {
+      s = await pedirCam(m.dispositivo);
+      const nome = s.getVideoTracks()[0]?.label || '';
+      if (m.rotulo && nome && nome !== m.rotulo) { s.getTracks().forEach(t => t.stop()); s = null; }   // o código mudou de câmera
+    } catch (_) { s = null; }
+  }
+  if (!s) {                                // caminho antigo: procura pelo nome
     let lista = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
     if (lista.length && !lista[0].label) {
-      try { const s = await Promise.race([navigator.mediaDevices.getUserMedia({ video: true }), new Promise((_, f) => setTimeout(() => f(new Error('tempo')), 6000))]); s.getTracks().forEach(t => t.stop()); } catch (_) {}
+      try { const t = await Promise.race([navigator.mediaDevices.getUserMedia({ video: true }), new Promise((_, f) => setTimeout(() => f(new Error('tempo')), 6000))]); t.getTracks().forEach(x => x.stop()); } catch (_) {}
       lista = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
     }
     const d = lista.find(x => x.label === m.rotulo) || lista.find(x => x.deviceId === m.dispositivo);
     if (!d) throw new Error(`"${m.rotulo}" não encontrada (o NDI Webcam está aberto?)`);
-    if (vez !== camVez) return;                                   // já pediram outra coisa
-    const s = await navigator.mediaDevices.getUserMedia({ video: { deviceId: { exact: d.deviceId }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
-    if (vez !== camVez) { s.getTracks().forEach(t => t.stop()); return; }
+    s = await pedirCam(d.deviceId);
+  }
+  const outra = camProntas.get(m.rotulo);  // dois pedidos juntos: fica um só
+  if (camViva(outra)) { s.getTracks().forEach(t => t.stop()); return outra; }
+  camProntas.set(m.rotulo, s);
+  return s;
+}
+const ligarTrilha = (s, on) => s?.getVideoTracks().forEach(t => { t.enabled = on; });
+// espera o primeiro quadro (no máximo 2 s) para não piscar preto
+const primeiroQuadro = v => new Promise(ok => {
+  const fim = setTimeout(ok, 2000);
+  const pronto = () => { clearTimeout(fim); ok(); };
+  if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(pronto);
+  else v.addEventListener('playing', pronto, { once: true });
+});
+async function prepararCams(lista) {
+  if (PREVIEW || MINI) return;             // só o telão de verdade deixa as câmeras prontas
+  for (const c of lista || []) {
+    if (camProntas.has(c.rotulo)) continue;
+    try { const s = await abrirCam(c); if (s !== camStream) ligarTrilha(s, false); } catch (_) {}
+  }
+}
+async function camera(m) {
+  const b = document.body;
+  if (m.acao === 'letra') { b.classList.toggle('com-letra', !!m.on); b.classList.toggle('sem-letra', !m.on); ajustar(); return; }
+  if (m.acao === 'preparar') return prepararCams(m.lista);
+  // (1.9.17) cada pedido ganha um número: um "mostrar" que ainda estava abrindo a câmera quando chegou o "parar" — ou
+  // outro "mostrar" — é descartado ao terminar (antes, a câmera voltava sozinha e a prévia ficava presa)
+  const vez = ++camVez;
+  if (m.acao !== 'mostrar') return camStream ? sumirDevagar($('cam'), pararCam) : pararCam();     // tirar a câmera: some devagar
+  cancelarSaida($('cam'));
+  try {
+    const s = await abrirCam(m);
+    if (vez !== camVez) { if (s !== camStream) ligarTrilha(s, false); return; }   // já pediram outra coisa
+    const v = $('cam');
+    if (camStream && camStream !== s) ligarTrilha(camStream, false);
+    ligarTrilha(s, true);
+    if (v.srcObject !== s) { v.srcObject = s; v.play?.().catch(() => {}); await primeiroQuadro(v); }
+    if (vez !== camVez) return;
     camStream = s;
-    $('cam').srcObject = camStream;
     b.classList.add('camera');
     b.classList.toggle('com-letra', !!m.letra); b.classList.toggle('sem-letra', !m.letra);
     desenharImagem(); ajustar();
@@ -832,7 +878,8 @@ async function camera(m) {
   }
 }
 function pararCam() {
-  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  // a câmera não é fechada: fica pronta (desligada) para a próxima vez; na prévia, fecha (economiza)
+  if (camStream) { if (PREVIEW || MINI) { camStream.getTracks().forEach(t => t.stop()); camProntas.forEach((s, k) => { if (s === camStream) camProntas.delete(k); }); } else ligarTrilha(camStream, false); camStream = null; }
   $('cam').srcObject = null;
   document.body.classList.remove('camera', 'com-letra', 'sem-letra');
   desenharImagem(); ajustar();

@@ -5,6 +5,10 @@
  * A versão mais nova fica em cima. Ao gerar uma versão nova, acrescente a entrada dela aqui.
  */
 const NOVIDADES = [
+  { versao: '1.9.42', data: '2027-01-01', itens: [
+    '📷 Câmera no telão bem mais rápida: antes a tela ficava preta 6 a 8 segundos até a imagem da câmera aparecer. Agora o telão já deixa as câmeras cadastradas prontas ao abrir, e pôr ou trocar de câmera é quase imediato. Ao trocar de uma câmera para outra, a anterior fica na tela até a nova mostrar a imagem, sem piscar preto.',
+    '🔧 A 1.9.41 se apresentava como 1.9.40 e podia oferecer a atualização de novo a cada abertura. Corrigido.',
+  ] },
   { versao: '1.9.41', data: '2027-01-01', itens: [
     '🎥 MiguelAngelus Cast: a capa da live agora mostra o nome da celebração que está no roteiro (o do folheto ou da Liturgia do dia), por exemplo "7º Dia na Oitava do Natal", em vez do nome que o Cast calculava sozinho. Precisa do Cast 1.0.1 e do Controle pelo celular ligado, como já é para a agenda.',
   ] },
